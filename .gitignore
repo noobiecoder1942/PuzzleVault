@@ -1,0 +1,18 @@
+# general
+*.env
+*.log
+*.tmp
+
+# frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+coverage/
+.DS_Store
+.vscode/
+
+# backend
+backend/.venv/
+**/__pycache__/
+backend/*.pyc
+backend/.env
