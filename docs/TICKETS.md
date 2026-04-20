@@ -10,13 +10,13 @@ Each ticket is scoped to a single PR / deployable unit.
 - [x] PV-001 · Create GitHub monorepo with `frontend/` and `backend/` and `docs/` directories
 - [x] PV-002 · Scaffold React 19 + Vite PWA project in `frontend/`
 - [x] PV-003 · Scaffold FastAPI project with folder structure in `backend/`
-- [ ] PV-004 · Add `.env.example` files for both frontend and backend
+- [x] PV-004 · Add `.env.example` files for both frontend and backend
 - [ ] PV-005 · Configure ESLint + Prettier for frontend
 - [ ] PV-006 · Configure Ruff + Black for backend
 - [ ] PV-007 · Set up GitHub Actions CI — lint and typecheck on PR
-- [ ] PV-008 · Connect `frontend/` to Vercel and configure root directory
-- [ ] PV-009 · Connect `backend/` to Render and configure root directory
-- [ ] PV-010 · Wire environment variables in Vercel and Render dashboards
+- [x] PV-008 · Connect `frontend/` to Vercel and configure root directory
+- [x] PV-009 · Connect `backend/` to Render and configure root directory
+- [x] PV-010 · Wire environment variables in Vercel and Render dashboards
 
 ## DB — Database
 
