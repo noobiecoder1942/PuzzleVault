@@ -16,3 +16,4 @@ backend/.venv/
 **/__pycache__/
 backend/*.pyc
 backend/.env
+backend/.ruff_cache

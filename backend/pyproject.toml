@@ -14,7 +14,41 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "black>=26.3.1",
     "httpx>=0.28.1",
     "pytest>=9.0.3",
     "ruff>=0.15.10",
 ]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+src = ["app"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+]
+ignore = [
+    "E501",  # line too long — black handles this
+    "B008",  # do not perform function calls in default args (FastAPI depends on this)
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.black]
+line-length = 100
+target-version = ["py314"]
+
+[tool.uv.scripts]
+lint = "ruff check ."
+lint-fix = "ruff check . --fix"
+format = "black ."
+format-check = "black . --check"
