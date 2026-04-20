@@ -13,7 +13,7 @@ Each ticket is scoped to a single PR / deployable unit.
 - [x] PV-004 · Add `.env.example` files for both frontend and backend
 - [x] PV-005 · Configure ESLint + Prettier for frontend
 - [x] PV-006 · Configure Ruff + Black for backend
-- [ ] PV-007 · Set up GitHub Actions CI — lint and typecheck on PR
+- [x] PV-007 · Set up GitHub Actions CI — lint and typecheck on PR
 - [x] PV-008 · Connect `frontend/` to Vercel and configure root directory
 - [x] PV-009 · Connect `backend/` to Render and configure root directory
 - [x] PV-010 · Wire environment variables in Vercel and Render dashboards
