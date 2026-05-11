@@ -20,13 +20,13 @@ Each ticket is scoped to a single PR / deployable unit.
 
 ## DB — Database
 
-- [ ] PV-011 · Create Supabase project and save connection credentials
-- [ ] PV-012 · Write migration: profiles table with `preferred_currency` (default NOK)
-- [ ] PV-013 · Write migration: puzzles table with all core fields including `missing_pieces`, `missing_pieces_notes`, `purchase_price`, `purchase_currency`
-- [ ] PV-014 · Write migration: tags and puzzle_tags junction table
-- [ ] PV-015 · Write migration: sessions table for timer tracking
-- [ ] PV-016 · Write migration: wishlist table
-- [ ] PV-017 · Enable RLS and write per-user policies for all tables
+- [x] PV-011 · Create Supabase project and save connection credentials
+- [x] PV-012 · Write migration: profiles table with `preferred_currency` (default NOK)
+- [x] PV-013 · Write migration: puzzles table with all core fields including `missing_pieces`, `missing_pieces_notes`, `purchase_price`, `purchase_currency`
+- [x] PV-014 · Write migration: tags and puzzle_tags junction table
+- [x] PV-015 · Write migration: sessions table for timer tracking
+- [x] PV-016 · Write migration: wishlist table
+- [x] PV-017 · Enable RLS and write per-user policies for all tables
 - [ ] PV-018 · Create Supabase Storage bucket for puzzle images
 - [ ] PV-019 · Write storage RLS policy — users can only access own files
 - [ ] PV-020 · Seed local dev DB with sample puzzle data
@@ -34,8 +34,8 @@ Each ticket is scoped to a single PR / deployable unit.
 
 ## AUTH — Authentication
 
-- [ ] PV-021 · Enable email + Google OAuth providers in Supabase Auth
-- [ ] PV-022 · Install and configure Supabase JS client in frontend
+- [x] PV-021 · Enable email + Google OAuth providers in Supabase Auth
+- [x] PV-022 · Install and configure Supabase JS client in frontend
 - [ ] PV-023 · Build login page with magic link and Google sign-in
 - [ ] PV-024 · Build auth callback route handler
 - [ ] PV-025 · Implement auth context / session listener in React
