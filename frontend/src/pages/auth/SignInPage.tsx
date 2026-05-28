@@ -16,7 +16,7 @@ export function SignInPage() {
         const { error } = await supabase.auth.signInWithOtp({
             email,
             options: {
-                emailRedirectTo: `${window.location.origin}/app`,
+                emailRedirectTo: `${window.location.origin}/auth/callback`,
             },
         })
 
@@ -37,7 +37,7 @@ export function SignInPage() {
         const { error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
             options: {
-                redirectTo: `${window.location.origin}/app`,
+                redirectTo: `${window.location.origin}/auth/callback`,
             },
         })
 

@@ -37,10 +37,10 @@ Each ticket is scoped to a single PR / deployable unit.
 - [x] PV-021 · Enable email + Google OAuth providers in Supabase Auth
 - [x] PV-022 · Install and configure Supabase JS client in frontend
 - [x] PV-023 · Build login page with magic link and Google sign-in
-- [ ] PV-024 · Build auth callback route handler
+- [x] PV-024 · Build auth callback route handler
 - [ ] PV-025 · Implement auth context / session listener in React
-- [ ] PV-026 · Add protected route wrapper component
-- [ ] PV-027 · Build sign-out button and clear session on logout
+- [x] PV-026 · Add protected route wrapper component
+- [x] PV-027 · Build sign-out button and clear session on logout
 - [ ] PV-028 · Validate Supabase JWT in FastAPI dependency
 
 ## API — Backend API
