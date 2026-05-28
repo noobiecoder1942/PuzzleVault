@@ -36,7 +36,7 @@ Each ticket is scoped to a single PR / deployable unit.
 
 - [x] PV-021 · Enable email + Google OAuth providers in Supabase Auth
 - [x] PV-022 · Install and configure Supabase JS client in frontend
-- [ ] PV-023 · Build login page with magic link and Google sign-in
+- [x] PV-023 · Build login page with magic link and Google sign-in
 - [ ] PV-024 · Build auth callback route handler
 - [ ] PV-025 · Implement auth context / session listener in React
 - [ ] PV-026 · Add protected route wrapper component

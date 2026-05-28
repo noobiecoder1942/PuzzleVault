@@ -20,7 +20,7 @@ export function LandingPage() {
 
                 <div className="mt-10 flex flex-col gap-4 sm:flex-row">
                     <Link
-                        to="/app"
+                        to="/sign-in"
                         className="rounded-2xl bg-black px-6 py-3 text-white transition hover:opacity-90 dark:bg-white dark:text-black"
                     >
                         Open App
@@ -92,7 +92,7 @@ export function LandingPage() {
 
                 <div className="mt-10">
                     <Link
-                        to="/app"
+                        to="/sign-in"
                         className="rounded-2xl bg-black px-8 py-4 text-white transition hover:opacity-90 dark:bg-white dark:text-black"
                     >
                         Launch PuzzleVault
