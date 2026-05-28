@@ -84,6 +84,7 @@ Each ticket is scoped to a single PR / deployable unit.
 - [ ] PV-090 · Add price and missing pieces fields to add/edit puzzle form
 - [ ] PV-091 · Show "X pieces missing" warning badge on puzzle card and detail page
 - [ ] PV-092 · Show purchase price in user's preferred currency on puzzle detail
+- [x] PV-093 · Create landing page for marketing and update auth callbacks
 
 ## SCAN — Barcode scanner
 
@@ -131,7 +132,7 @@ Each ticket is scoped to a single PR / deployable unit.
 Update this manually as you go, or grep for `- [x]` to count completions.
 
 ```
-Total:     92
+Total:     93
 Done:       0
-Remaining: 92
+Remaining: 93
 ```
