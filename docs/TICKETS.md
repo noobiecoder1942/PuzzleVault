@@ -48,7 +48,7 @@ Each ticket is scoped to a single PR / deployable unit.
 - [x] PV-029 · Add CORS middleware with Vercel domain whitelist
 - [x] PV-030 · Install supabase-py and create shared DB client
 - [x] PV-031 · `GET /puzzles` — list puzzles for authenticated user
-- [ ] PV-032 · `POST /puzzles` — create puzzle record
+- [x] PV-032 · `POST /puzzles` — create puzzle record
 - [ ] PV-033 · `GET /puzzles/:id` — fetch single puzzle with tags
 - [ ] PV-034 · `PATCH /puzzles/:id` — update puzzle fields
 - [ ] PV-035 · `DELETE /puzzles/:id` — soft delete puzzle
