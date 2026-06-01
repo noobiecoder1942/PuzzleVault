@@ -65,6 +65,7 @@ Each ticket is scoped to a single PR / deployable unit.
 - [ ] PV-046 · `POST /barcode/lookup` — proxy barcode to UPCitemdb + fallback
 - [ ] PV-047 · `POST /randomizer` — weighted random puzzle suggestion endpoint
 - [ ] PV-048 · `POST /images/upload-url` — return signed Supabase Storage URL
+- [x] PV-094 · Add pytest run to Github actions
 
 ## UI — Frontend core
 
