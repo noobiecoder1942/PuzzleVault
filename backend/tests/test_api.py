@@ -30,6 +30,20 @@ def test_health_endpoint_is_ok() -> None:
     assert response.json() == {"status": "ok"}
 
 
+def test_cors_allows_vercel_origin() -> None:
+    client = TestClient(app)
+    response = client.options(
+        "/health",
+        headers={
+            "Origin": "https://example.vercel.app",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == "https://example.vercel.app"
+
+
 def test_me_endpoint_rejects_missing_auth() -> None:
     client = TestClient(app)
     response = client.get("/me")

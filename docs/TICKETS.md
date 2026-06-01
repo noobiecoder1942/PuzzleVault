@@ -45,7 +45,7 @@ Each ticket is scoped to a single PR / deployable unit.
 
 ## API — Backend API
 
-- [ ] PV-029 · Add CORS middleware with Vercel domain whitelist
+- [x] PV-029 · Add CORS middleware with Vercel domain whitelist
 - [ ] PV-030 · Install supabase-py and create shared DB client
 - [ ] PV-031 · `GET /puzzles` — list puzzles for authenticated user
 - [ ] PV-032 · `POST /puzzles` — create puzzle record
