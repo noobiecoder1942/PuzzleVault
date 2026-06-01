@@ -2,6 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.dependencies import supabase_client
+from app.core.supabase import supabase_client as shared_supabase_client
 from app.main import app
 
 
@@ -66,3 +67,8 @@ def test_me_endpoint_returns_user_for_valid_token() -> None:
 
     assert response.status_code == 200
     assert response.json() == {"user": {"id": "user-123", "email": "tester@example.com"}}
+
+
+def test_shared_supabase_client_is_importable() -> None:
+    assert shared_supabase_client is not None
+    assert hasattr(shared_supabase_client, "auth")

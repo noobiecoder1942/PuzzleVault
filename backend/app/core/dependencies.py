@@ -2,16 +2,10 @@ from typing import Any
 
 from fastapi import HTTPException, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from supabase import create_client
 
-from app.core.config import settings
+from app.core.supabase import supabase_client
 
 security = HTTPBearer(auto_error=False)
-
-supabase_client = create_client(
-    settings.supabase_url,
-    settings.supabase_service_role_key,
-)
 
 
 def get_current_user(
