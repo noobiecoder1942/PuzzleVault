@@ -47,7 +47,7 @@ known-first-party = ["app"]
 line-length = 100
 target-version = ["py314"]
 
-[tool.uv.scripts]
+[project.scripts]
 lint = "ruff check ."
 lint-fix = "ruff check . --fix"
 format = "black ."

@@ -41,7 +41,7 @@ Each ticket is scoped to a single PR / deployable unit.
 - [ ] PV-025 · Implement auth context / session listener in React
 - [x] PV-026 · Add protected route wrapper component
 - [x] PV-027 · Build sign-out button and clear session on logout
-- [ ] PV-028 · Validate Supabase JWT in FastAPI dependency
+- [x] PV-028 · Validate Supabase JWT in FastAPI dependency
 
 ## API — Backend API
 
