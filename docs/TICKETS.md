@@ -53,7 +53,7 @@ Each ticket is scoped to a single PR / deployable unit.
 - [x] PV-034 · `PATCH /puzzles/:id` — update puzzle fields
 - [x] PV-035 · `DELETE /puzzles/:id` — soft delete puzzle
 - [x] PV-036 · `POST /puzzles/:id/tags` — attach tag to puzzle
-- [ ] PV-037 · `DELETE /puzzles/:id/tags/:tagId` — detach tag
+- [x] PV-037 · `DELETE /puzzles/:id/tags/:tagId` — detach tag
 - [ ] PV-038 · `GET` / `POST` / `DELETE /tags` — manage user tag library
 - [ ] PV-039 · `GET /wishlist` — list wishlist items
 - [ ] PV-040 · `POST /wishlist` — add item to wishlist

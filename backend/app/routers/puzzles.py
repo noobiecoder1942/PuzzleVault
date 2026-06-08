@@ -184,6 +184,33 @@ def attach_puzzle_tag(
     return (response.data or [])[0]
 
 
+@router.delete("/{puzzle_id}/tags/{tag_id}", summary="Detach a tag from a puzzle")
+def detach_puzzle_tag(
+    puzzle_id: str,
+    tag_id: str,
+    current_user=Depends(get_current_user),
+) -> dict[str, Any]:
+    response = (
+        supabase_client.table("puzzle_tags")
+        .delete()
+        .eq("puzzle_id", puzzle_id)
+        .eq("tag_id", tag_id)
+        .execute()
+    )
+
+    if getattr(response, "error", None):
+        raise HTTPException(
+            status_code=500,
+            detail=getattr(response.error, "message", "Failed to detach puzzle tag"),
+        )
+
+    deleted_rows = response.data or []
+    if not deleted_rows:
+        raise HTTPException(status_code=404, detail="Puzzle tag not found")
+
+    return deleted_rows[0]
+
+
 @router.post("", status_code=201, summary="Create a new puzzle for the authenticated user")
 def create_puzzle(payload: PuzzleCreate, current_user=Depends(get_current_user)) -> dict[str, Any]:
     payload_data = payload.model_dump(exclude_none=True)

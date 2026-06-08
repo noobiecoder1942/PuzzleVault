@@ -19,6 +19,9 @@ class DummyPuzzleQuery:
         self.table_name = table_name
         self.expected_user_id = expected_user_id
         self.data = data
+        self.filters: dict[str, object] = {}
+        self._single = False
+        self._delete = False
 
     def select(self, *args: object, **kwargs: object) -> DummyPuzzleQuery:
         return self
@@ -26,6 +29,7 @@ class DummyPuzzleQuery:
     def eq(self, field: str, value: object) -> DummyPuzzleQuery:
         if self.table_name == "puzzles" and field == "user_id":
             assert value == self.expected_user_id
+        self.filters[field] = value
         return self
 
     def in_(self, field: str, values: list[object]) -> DummyPuzzleQuery:
@@ -45,6 +49,10 @@ class DummyPuzzleQuery:
         self.data = [{**row, **payload} for row in self.data]
         return self
 
+    def delete(self) -> DummyPuzzleQuery:
+        self._delete = True
+        return self
+
     def is_(self, field: str, value: object) -> DummyPuzzleQuery:
         return self
 
@@ -57,10 +65,21 @@ class DummyPuzzleQuery:
             pass
 
         result = Result()
-        if getattr(self, "_single", False) and isinstance(self.data, list):
+        data = self.data
+        if getattr(self, "_delete", False):
+            if self.filters:
+                filtered = [
+                    row
+                    for row in self.data
+                    if all(row.get(field) == value for field, value in self.filters.items())
+                ]
+            else:
+                filtered = self.data
+            result.data = filtered
+        elif getattr(self, "_single", False) and isinstance(self.data, list):
             result.data = self.data[0] if self.data else None
         else:
-            result.data = self.data
+            result.data = data
         result.error = None
         return result
 
@@ -269,6 +288,28 @@ def test_attach_tag_to_puzzle(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
     assert response.status_code == 201
+    assert response.json() == {"puzzle_id": "puzzle-1", "tag_id": "tag-1"}
+
+
+def test_detach_tag_from_puzzle(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        supabase_client,
+        "table",
+        make_fake_table(
+            expected_user_id="user-123",
+            table_rows={
+                "puzzle_tags": [{"puzzle_id": "puzzle-1", "tag_id": "tag-1"}],
+            },
+        ),
+    )
+
+    client = TestClient(app)
+    response = client.delete(
+        "/puzzles/puzzle-1/tags/tag-1",
+        headers={"Authorization": "Bearer valid-token"},
+    )
+
+    assert response.status_code == 200
     assert response.json() == {"puzzle_id": "puzzle-1", "tag_id": "tag-1"}
 
 
