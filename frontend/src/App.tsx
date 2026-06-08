@@ -1,13 +1,14 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AppShell } from './components/app-shell'
 import {
-    DashboardPage,
     LandingPage,
+    LibraryPage,
     WishlistPage,
     TagsPage,
     SignInPage,
     AuthCallbackPage,
 } from './pages'
+import { PuzzlePage } from './pages'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 
 export default function App() {
@@ -25,10 +26,11 @@ export default function App() {
                         </ProtectedRoute>
                     }
                 >
-                    <Route index element={<DashboardPage />} />
+                    <Route index element={<LibraryPage />} />
                     <Route path="wishlist" element={<WishlistPage />} />
                     <Route path="tags" element={<TagsPage />} />
                 </Route>
+                <Route path="/puzzles/:id" element={<PuzzlePage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
         </BrowserRouter>
