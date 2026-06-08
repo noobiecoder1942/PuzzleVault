@@ -1,5 +1,13 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { DashboardPage, LandingPage, SignInPage, AuthCallbackPage } from './pages'
+import { AppShell } from './components/app-shell'
+import {
+    DashboardPage,
+    LandingPage,
+    WishlistPage,
+    TagsPage,
+    SignInPage,
+    AuthCallbackPage,
+} from './pages'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 
 export default function App() {
@@ -13,10 +21,14 @@ export default function App() {
                     path="/app"
                     element={
                         <ProtectedRoute>
-                            <DashboardPage />
+                            <AppShell />
                         </ProtectedRoute>
                     }
-                />
+                >
+                    <Route index element={<DashboardPage />} />
+                    <Route path="wishlist" element={<WishlistPage />} />
+                    <Route path="tags" element={<TagsPage />} />
+                </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
         </BrowserRouter>

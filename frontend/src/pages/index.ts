@@ -1,3 +1,6 @@
 export { LandingPage } from './LandingPage'
 export { DashboardPage } from './DashboardPage'
+export { LibraryPage } from './LibraryPage'
+export { WishlistPage } from './WishlistPage'
+export { TagsPage } from './TagsPage'
 export { SignInPage, AuthCallbackPage } from './auth'

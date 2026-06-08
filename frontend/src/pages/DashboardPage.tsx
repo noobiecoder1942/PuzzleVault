@@ -14,7 +14,7 @@ export function DashboardPage() {
     }
 
     return (
-        <main className="min-h-screen bg-background text-foreground px-6 py-12">
+        <main className="bg-background text-foreground px-0 py-4 sm:px-6 sm:py-8">
             <div className="mx-auto max-w-4xl rounded-3xl border bg-card p-10 shadow-lg shadow-slate-900/10">
                 <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
                     <div>
