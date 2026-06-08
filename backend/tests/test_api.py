@@ -40,6 +40,11 @@ class DummyPuzzleQuery:
         self.data = [payload]
         return self
 
+    def update(self, payload: dict[str, object]) -> DummyPuzzleQuery:
+        assert self.table_name == "puzzles"
+        self.data = [{**row, **payload} for row in self.data]
+        return self
+
     def single(self) -> DummyPuzzleQuery:
         self._single = True
         return self
@@ -175,6 +180,41 @@ def test_create_puzzle_records_owned_by_authenticated_user(monkeypatch: pytest.M
     assert response.json()["title"] == "New Puzzle"
     assert response.json()["brand"] == "Acme"
     assert response.json()["purchase_price"] == 39.99
+
+
+def test_update_puzzle_fields(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        supabase_client,
+        "table",
+        make_fake_table(
+            expected_user_id="user-123",
+            table_rows={
+                "puzzles": [
+                    {
+                        "id": "puzzle-1",
+                        "title": "Test Puzzle",
+                        "status": "owned",
+                        "user_id": "user-123",
+                    }
+                ],
+            },
+        ),
+    )
+
+    client = TestClient(app)
+    response = client.patch(
+        "/puzzles/puzzle-1",
+        headers={"Authorization": "Bearer valid-token"},
+        json={"status": "completed", "title": "Updated Puzzle"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": "puzzle-1",
+        "title": "Updated Puzzle",
+        "status": "completed",
+        "user_id": "user-123",
+    }
 
 
 def test_get_puzzles_enforces_row_level_security(monkeypatch: pytest.MonkeyPatch) -> None:

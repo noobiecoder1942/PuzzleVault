@@ -50,7 +50,7 @@ Each ticket is scoped to a single PR / deployable unit.
 - [x] PV-031 · `GET /puzzles` — list puzzles for authenticated user
 - [x] PV-032 · `POST /puzzles` — create puzzle record
 - [x] PV-033 · `GET /puzzles/:id` — fetch single puzzle with tags
-- [ ] PV-034 · `PATCH /puzzles/:id` — update puzzle fields
+- [x] PV-034 · `PATCH /puzzles/:id` — update puzzle fields
 - [ ] PV-035 · `DELETE /puzzles/:id` — soft delete puzzle
 - [ ] PV-036 · `POST /puzzles/:id/tags` — attach tag to puzzle
 - [ ] PV-037 · `DELETE /puzzles/:id/tags/:tagId` — detach tag

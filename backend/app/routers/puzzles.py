@@ -22,6 +22,19 @@ class PuzzleCreate(BaseModel):
     image_url: str | None = None
 
 
+class PuzzleUpdate(BaseModel):
+    title: str | None = None
+    brand: str | None = None
+    piece_count: int | None = None
+    missing_pieces: int | None = None
+    missing_pieces_notes: str | None = None
+    purchase_price: float | None = None
+    purchase_currency: str | None = None
+    barcode: str | None = None
+    status: str | None = None
+    image_url: str | None = None
+
+
 @router.get("", summary="List puzzles for the authenticated user")
 def list_puzzles(current_user=Depends(get_current_user)) -> list[dict[str, Any]]:
     response = supabase_client.table("puzzles").select("*").eq("user_id", current_user.id).execute()
@@ -78,6 +91,38 @@ def get_puzzle(puzzle_id: str, current_user=Depends(get_current_user)) -> dict[s
 
     puzzle["tags"] = tags
     return puzzle
+
+
+@router.patch("/{puzzle_id}", summary="Update a puzzle for the authenticated user")
+def update_puzzle(
+    puzzle_id: str,
+    payload: PuzzleUpdate,
+    current_user=Depends(get_current_user),
+) -> dict[str, Any]:
+    payload_data = payload.model_dump(exclude_none=True)
+    if not payload_data:
+        raise HTTPException(status_code=400, detail="No fields provided to update")
+
+    response = (
+        supabase_client.table("puzzles")
+        .update(payload_data)
+        .eq("id", puzzle_id)
+        .eq("user_id", current_user.id)
+        .select("*")
+        .execute()
+    )
+
+    if getattr(response, "error", None):
+        raise HTTPException(
+            status_code=500,
+            detail=getattr(response.error, "message", "Failed to update puzzle"),
+        )
+
+    updated_rows = response.data or []
+    if not updated_rows:
+        raise HTTPException(status_code=404, detail="Puzzle not found")
+
+    return updated_rows[0]
 
 
 @router.post("", status_code=201, summary="Create a new puzzle for the authenticated user")
