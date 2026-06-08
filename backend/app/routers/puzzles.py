@@ -36,6 +36,10 @@ class PuzzleUpdate(BaseModel):
     image_url: str | None = None
 
 
+class PuzzleTagAttach(BaseModel):
+    tag_id: str
+
+
 @router.get("", summary="List puzzles for the authenticated user")
 def list_puzzles(current_user=Depends(get_current_user)) -> list[dict[str, Any]]:
     response = (
@@ -157,6 +161,27 @@ def delete_puzzle(puzzle_id: str, current_user=Depends(get_current_user)) -> dic
         raise HTTPException(status_code=404, detail="Puzzle not found")
 
     return deleted_rows[0]
+
+
+@router.post("/{puzzle_id}/tags", status_code=201, summary="Attach a tag to a puzzle")
+def attach_puzzle_tag(
+    puzzle_id: str,
+    payload: PuzzleTagAttach,
+    current_user=Depends(get_current_user),
+) -> dict[str, Any]:
+    response = (
+        supabase_client.table("puzzle_tags")
+        .insert({"puzzle_id": puzzle_id, "tag_id": payload.tag_id})
+        .execute()
+    )
+
+    if getattr(response, "error", None):
+        raise HTTPException(
+            status_code=500,
+            detail=getattr(response.error, "message", "Failed to attach puzzle tag"),
+        )
+
+    return (response.data or [])[0]
 
 
 @router.post("", status_code=201, summary="Create a new puzzle for the authenticated user")

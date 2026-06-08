@@ -35,8 +35,8 @@ class DummyPuzzleQuery:
         return self
 
     def insert(self, payload: dict[str, object]) -> DummyPuzzleQuery:
-        assert self.table_name == "puzzles"
-        assert payload["user_id"] == self.expected_user_id
+        if self.table_name == "puzzles":
+            assert payload["user_id"] == self.expected_user_id
         self.data = [payload]
         return self
 
@@ -249,6 +249,27 @@ def test_delete_puzzle_soft_deletes_owned_puzzle(monkeypatch: pytest.MonkeyPatch
     assert response.json()["id"] == "puzzle-1"
     assert response.json()["deleted_at"] is not None
     assert response.json()["user_id"] == "user-123"
+
+
+def test_attach_tag_to_puzzle(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        supabase_client,
+        "table",
+        make_fake_table(
+            expected_user_id="user-123",
+            table_rows={"puzzle_tags": []},
+        ),
+    )
+
+    client = TestClient(app)
+    response = client.post(
+        "/puzzles/puzzle-1/tags",
+        headers={"Authorization": "Bearer valid-token"},
+        json={"tag_id": "tag-1"},
+    )
+
+    assert response.status_code == 201
+    assert response.json() == {"puzzle_id": "puzzle-1", "tag_id": "tag-1"}
 
 
 def test_get_puzzles_enforces_row_level_security(monkeypatch: pytest.MonkeyPatch) -> None:
