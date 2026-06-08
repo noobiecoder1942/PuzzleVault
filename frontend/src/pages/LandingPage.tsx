@@ -1,5 +1,8 @@
 import { Link } from 'react-router-dom'
 
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+
 export function LandingPage() {
     return (
         <div className="min-h-screen bg-background text-foreground">
@@ -19,19 +22,13 @@ export function LandingPage() {
                 </p>
 
                 <div className="mt-10 flex flex-col gap-4 sm:flex-row">
-                    <Link
-                        to="/sign-in"
-                        className="rounded-2xl bg-black px-6 py-3 text-white transition hover:opacity-90 dark:bg-white dark:text-black"
-                    >
-                        Open App
-                    </Link>
+                    <Button asChild>
+                        <Link to="/sign-in">Open App</Link>
+                    </Button>
 
-                    <a
-                        href="#features"
-                        className="rounded-2xl border px-6 py-3 transition hover:bg-muted"
-                    >
-                        Explore Features
-                    </a>
+                    <Button variant="outline" asChild>
+                        <a href="#features">Explore Features</a>
+                    </Button>
                 </div>
             </section>
 
@@ -41,13 +38,13 @@ export function LandingPage() {
                 className="mx-auto grid max-w-6xl gap-6 px-6 pb-24 md:grid-cols-2 lg:grid-cols-3"
             >
                 {features.map((feature) => (
-                    <div key={feature.title} className="rounded-3xl border bg-card p-6 shadow-sm">
+                    <Card key={feature.title} className="space-y-4">
                         <div className="mb-4 text-3xl">{feature.icon}</div>
                         <h3 className="text-xl font-semibold">{feature.title}</h3>
                         <p className="mt-2 text-sm leading-6 text-muted-foreground">
                             {feature.description}
                         </p>
-                    </div>
+                    </Card>
                 ))}
             </section>
 

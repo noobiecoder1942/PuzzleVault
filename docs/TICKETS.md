@@ -69,7 +69,7 @@ Each ticket is scoped to a single PR / deployable unit.
 
 ## UI — Frontend core
 
-- [ ] PV-049 · Install shadcn/ui and configure Tailwind theme tokens
+- [x] PV-049 · Install shadcn/ui and configure Tailwind theme tokens
 - [ ] PV-050 · Build app shell with bottom nav bar (mobile-first)
 - [ ] PV-051 · Build puzzle library grid view with status filter tabs
 - [ ] PV-052 · Build puzzle library list view toggle
