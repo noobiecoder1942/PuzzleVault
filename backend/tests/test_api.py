@@ -13,7 +13,10 @@ class DummyUser:
 
 
 class DummyPuzzleQuery:
-    def __init__(self, expected_user_id: str, data: list[dict[str, str]]) -> None:
+    def __init__(
+        self, table_name: str, expected_user_id: str, data: list[dict[str, object]]
+    ) -> None:
+        self.table_name = table_name
         self.expected_user_id = expected_user_id
         self.data = data
 
@@ -21,13 +24,24 @@ class DummyPuzzleQuery:
         return self
 
     def eq(self, field: str, value: object) -> DummyPuzzleQuery:
-        assert field == "user_id"
-        assert value == self.expected_user_id
+        if self.table_name == "puzzles" and field == "user_id":
+            assert value == self.expected_user_id
+        return self
+
+    def in_(self, field: str, values: list[object]) -> DummyPuzzleQuery:
+        assert self.table_name == "tags"
+        assert field == "id"
+        self.data = [item for item in self.data if item["id"] in values]
         return self
 
     def insert(self, payload: dict[str, object]) -> DummyPuzzleQuery:
+        assert self.table_name == "puzzles"
         assert payload["user_id"] == self.expected_user_id
         self.data = [payload]
+        return self
+
+    def single(self) -> DummyPuzzleQuery:
+        self._single = True
         return self
 
     def execute(self) -> object:
@@ -35,15 +49,22 @@ class DummyPuzzleQuery:
             pass
 
         result = Result()
-        result.data = self.data
+        if getattr(self, "_single", False) and isinstance(self.data, list):
+            result.data = self.data[0] if self.data else None
+        else:
+            result.data = self.data
         result.error = None
         return result
 
 
-def make_fake_table(expected_user_id: str, data: list[dict[str, str]]):
+def make_fake_table(expected_user_id: str, table_rows: dict[str, list[dict[str, object]]]):
     def fake_table(table_name: str) -> DummyPuzzleQuery:
-        assert table_name == "puzzles"
-        return DummyPuzzleQuery(expected_user_id=expected_user_id, data=data)
+        assert table_name in table_rows
+        return DummyPuzzleQuery(
+            table_name=table_name,
+            expected_user_id=expected_user_id,
+            data=table_rows[table_name],
+        )
 
     return fake_table
 
@@ -111,7 +132,9 @@ def test_get_puzzles_returns_user_puzzles(monkeypatch: pytest.MonkeyPatch) -> No
         "table",
         make_fake_table(
             expected_user_id="user-123",
-            data=[{"id": "puzzle-1", "title": "Test Puzzle"}],
+            table_rows={
+                "puzzles": [{"id": "puzzle-1", "title": "Test Puzzle"}],
+            },
         ),
     )
 
@@ -128,7 +151,7 @@ def test_create_puzzle_records_owned_by_authenticated_user(monkeypatch: pytest.M
         "table",
         make_fake_table(
             expected_user_id="user-123",
-            data=[],
+            table_rows={"puzzles": []},
         ),
     )
 
@@ -168,7 +191,7 @@ def test_get_puzzles_enforces_row_level_security(monkeypatch: pytest.MonkeyPatch
         "table",
         make_fake_table(
             expected_user_id=user_id,
-            data=[{"id": "puzzle-2", "title": "Another User Puzzle"}],
+            table_rows={"puzzles": [{"id": "puzzle-2", "title": "Another User Puzzle"}]},
         ),
     )
 
@@ -177,6 +200,32 @@ def test_get_puzzles_enforces_row_level_security(monkeypatch: pytest.MonkeyPatch
 
     assert response.status_code == 200
     assert response.json() == [{"id": "puzzle-2", "title": "Another User Puzzle"}]
+
+
+def test_get_single_puzzle_with_tags(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        supabase_client,
+        "table",
+        make_fake_table(
+            expected_user_id="user-123",
+            table_rows={
+                "puzzles": [{"id": "puzzle-1", "title": "Test Puzzle", "user_id": "user-123"}],
+                "puzzle_tags": [{"tag_id": "tag-1"}],
+                "tags": [{"id": "tag-1", "name": "Brain"}],
+            },
+        ),
+    )
+
+    client = TestClient(app)
+    response = client.get("/puzzles/puzzle-1", headers={"Authorization": "Bearer valid-token"})
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": "puzzle-1",
+        "title": "Test Puzzle",
+        "user_id": "user-123",
+        "tags": [{"id": "tag-1", "name": "Brain"}],
+    }
 
 
 def test_shared_supabase_client_is_importable() -> None:
