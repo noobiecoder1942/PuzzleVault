@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -37,7 +38,13 @@ class PuzzleUpdate(BaseModel):
 
 @router.get("", summary="List puzzles for the authenticated user")
 def list_puzzles(current_user=Depends(get_current_user)) -> list[dict[str, Any]]:
-    response = supabase_client.table("puzzles").select("*").eq("user_id", current_user.id).execute()
+    response = (
+        supabase_client.table("puzzles")
+        .select("*")
+        .eq("user_id", current_user.id)
+        .is_("deleted_at", None)
+        .execute()
+    )
 
     if getattr(response, "error", None):
         raise HTTPException(
@@ -55,6 +62,7 @@ def get_puzzle(puzzle_id: str, current_user=Depends(get_current_user)) -> dict[s
         .select("*")
         .eq("id", puzzle_id)
         .eq("user_id", current_user.id)
+        .is_("deleted_at", None)
         .single()
         .execute()
     )
@@ -123,6 +131,32 @@ def update_puzzle(
         raise HTTPException(status_code=404, detail="Puzzle not found")
 
     return updated_rows[0]
+
+
+@router.delete("/{puzzle_id}", summary="Soft delete a puzzle for the authenticated user")
+def delete_puzzle(puzzle_id: str, current_user=Depends(get_current_user)) -> dict[str, Any]:
+    deleted_at = datetime.now(UTC).isoformat()
+
+    response = (
+        supabase_client.table("puzzles")
+        .update({"deleted_at": deleted_at})
+        .eq("id", puzzle_id)
+        .eq("user_id", current_user.id)
+        .select("*")
+        .execute()
+    )
+
+    if getattr(response, "error", None):
+        raise HTTPException(
+            status_code=500,
+            detail=getattr(response.error, "message", "Failed to delete puzzle"),
+        )
+
+    deleted_rows = response.data or []
+    if not deleted_rows:
+        raise HTTPException(status_code=404, detail="Puzzle not found")
+
+    return deleted_rows[0]
 
 
 @router.post("", status_code=201, summary="Create a new puzzle for the authenticated user")

@@ -45,6 +45,9 @@ class DummyPuzzleQuery:
         self.data = [{**row, **payload} for row in self.data]
         return self
 
+    def is_(self, field: str, value: object) -> DummyPuzzleQuery:
+        return self
+
     def single(self) -> DummyPuzzleQuery:
         self._single = True
         return self
@@ -215,6 +218,37 @@ def test_update_puzzle_fields(monkeypatch: pytest.MonkeyPatch) -> None:
         "status": "completed",
         "user_id": "user-123",
     }
+
+
+def test_delete_puzzle_soft_deletes_owned_puzzle(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        supabase_client,
+        "table",
+        make_fake_table(
+            expected_user_id="user-123",
+            table_rows={
+                "puzzles": [
+                    {
+                        "id": "puzzle-1",
+                        "title": "Test Puzzle",
+                        "status": "owned",
+                        "user_id": "user-123",
+                    }
+                ],
+            },
+        ),
+    )
+
+    client = TestClient(app)
+    response = client.delete(
+        "/puzzles/puzzle-1",
+        headers={"Authorization": "Bearer valid-token"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["id"] == "puzzle-1"
+    assert response.json()["deleted_at"] is not None
+    assert response.json()["user_id"] == "user-123"
 
 
 def test_get_puzzles_enforces_row_level_security(monkeypatch: pytest.MonkeyPatch) -> None:
