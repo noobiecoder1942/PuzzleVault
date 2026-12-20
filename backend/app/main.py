@@ -3,11 +3,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.core.dependencies import get_current_user
+from app.routers.barcode import router as barcode_router
 from app.routers.puzzles import router as puzzles_router
 
 app = FastAPI(title="PuzzleVault API")
 
 app.include_router(puzzles_router)
+app.include_router(barcode_router)
 
 app.add_middleware(
     CORSMiddleware,

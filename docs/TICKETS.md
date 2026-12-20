@@ -62,7 +62,7 @@ Each ticket is scoped to a single PR / deployable unit.
 - [ ] PV-043 · `POST /sessions` — start a new timer session
 - [ ] PV-044 · `PATCH /sessions/:id` — stop session and write duration
 - [ ] PV-045 · `GET /sessions/:puzzleId` — list sessions for a puzzle
-- [ ] PV-046 · `POST /barcode/lookup` — proxy barcode to UPCitemdb + fallback
+- [x] PV-046 · `POST /barcode/lookup` — proxy barcode to UPCitemdb + fallback
 - [ ] PV-047 · `POST /randomizer` — weighted random puzzle suggestion endpoint
 - [ ] PV-048 · `POST /images/upload-url` — return signed Supabase Storage URL
 - [x] PV-094 · Add pytest run to Github actions
