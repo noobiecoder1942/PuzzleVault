@@ -6,6 +6,7 @@ import {
     WishlistPage,
     TagsPage,
     AddPuzzlePage,
+    ProfilePage,
     SignInPage,
     AuthCallbackPage,
 } from './pages'
@@ -29,6 +30,7 @@ export default function App() {
                 >
                     <Route index element={<LibraryPage />} />
                     <Route path="add" element={<AddPuzzlePage />} />
+                    <Route path="profile" element={<ProfilePage />} />
                     <Route path="wishlist" element={<WishlistPage />} />
                     <Route path="tags" element={<TagsPage />} />
                 </Route>

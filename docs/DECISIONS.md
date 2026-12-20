@@ -36,7 +36,7 @@ Single user (personal use), hosted cheaply, built to be extensible.
 | Image storage | Supabase Storage | 1 GB free; sufficient with client-side compression (target <300 KB/image) |
 | Image compression | browser-image-compression (npm) | Compress to max 1024px / ~300 KB before upload |
 | Barcode decoding | Quagga2 (in-browser) | Decodes EAN-13 / UPC-A from camera stream client-side; no server round-trip |
-| Barcode lookup | UPCitemdb (primary) + Open Food Facts (fallback) | Proxied through FastAPI to keep API keys server-side |
+| Barcode lookup | UPCitemdb (primary), optional Barcode Spider, then Open Food Facts | Proxied through FastAPI; provider keys stay server-side |
 | Frontend hosting | Vercel | Best native integration with GitHub; zero-config monorepo subdirectory support |
 | Backend hosting | Render | Native GitLab/GitHub support; monorepo root-directory setting per service |
 | Repo hosting | GitHub | Chosen over GitLab: Vercel's GitHub integration is native and zero-config; GitLab requires manual CI/CD wiring for Vercel |

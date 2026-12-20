@@ -80,6 +80,7 @@ Each ticket is scoped to a single PR / deployable unit.
 - [ ] PV-057 · Build inline tag selector on puzzle form and detail
 - [ ] PV-058 · Build wishlist page with add and promote actions
 - [ ] PV-059 · Build settings page — profile display name and preferred currency
+- [x] PV-095 · Choose and order barcode providers in profile settings
 - [ ] PV-060 · Wire TanStack Query for all API calls with loading states
 - [ ] PV-061 · Add toast notifications for all mutations
 - [ ] PV-090 · Add price and missing pieces fields to add/edit puzzle form

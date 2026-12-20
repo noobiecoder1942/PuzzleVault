@@ -5,15 +5,21 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import settings
 from app.core.dependencies import get_current_user
 from app.main import app
-from app.routers.barcode import get_http_client
+from app.routers.barcode import get_enabled_barcode_providers, get_http_client
 
 
 @pytest.fixture
-def api_client() -> TestClient:
+def api_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     previous_overrides = app.dependency_overrides.copy()
+    monkeypatch.setattr(settings, "barcode_spider_api_key", None)
     app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id="user-123")
+    app.dependency_overrides[get_enabled_barcode_providers] = lambda: [
+        "upcitemdb",
+        "open_food_facts",
+    ]
     yield TestClient(app)
     app.dependency_overrides.clear()
     app.dependency_overrides.update(previous_overrides)
@@ -94,6 +100,90 @@ def test_barcode_lookup_falls_back_to_open_food_facts(
         "piece_count": 500,
         "image_url": "https://example.com/fallback.jpg",
     }
+
+
+def test_barcode_lookup_uses_barcode_spider_fallback(
+    api_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "barcode_spider_api_key", "test-api-key")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.upcitemdb.com":
+            return httpx.Response(429)
+
+        assert request.url.host == "api.barcodespider.com"
+        assert request.headers["Authorization"] == "Bearer test-api-key"
+        return httpx.Response(
+            200,
+            json={
+                "meta": {"success": True, "code": 200},
+                "product": {
+                    "name": "Braies Lake 500 pcs. - Jigsaw Puzzle",
+                    "brand": "Clementoni",
+                    "manufacturer": "Clementoni",
+                    "description": "A scenic 500 piece puzzle",
+                    "images": ["https://example.com/clementoni.jpg"],
+                },
+            },
+        )
+
+    app.dependency_overrides[get_http_client] = mock_provider_client(handler)
+    app.dependency_overrides[get_enabled_barcode_providers] = lambda: [
+        "upcitemdb",
+        "barcode_spider",
+        "open_food_facts",
+    ]
+    response = api_client.post("/barcode/lookup", json={"barcode": "8005125350391"})
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "title": "Braies Lake 500 pcs. - Jigsaw Puzzle",
+        "brand": "Clementoni",
+        "piece_count": 500,
+        "image_url": "https://example.com/clementoni.jpg",
+    }
+
+
+def test_barcode_lookup_honors_saved_provider_priority(api_client: TestClient) -> None:
+    attempted_hosts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        attempted_hosts.append(request.url.host)
+        assert request.url.host == "world.openfoodfacts.org"
+        return httpx.Response(
+            200,
+            json={"status": 1, "product": {"product_name": "Test Puzzle"}},
+        )
+
+    app.dependency_overrides[get_enabled_barcode_providers] = lambda: [
+        "open_food_facts",
+        "upcitemdb",
+    ]
+    app.dependency_overrides[get_http_client] = mock_provider_client(handler)
+    response = api_client.post("/barcode/lookup", json={"barcode": "5900511100012"})
+
+    assert response.status_code == 200
+    assert attempted_hosts == ["world.openfoodfacts.org"]
+
+
+def test_barcode_lookup_attempts_duplicate_provider_once(api_client: TestClient) -> None:
+    attempted_hosts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        attempted_hosts.append(request.url.host)
+        return httpx.Response(404)
+
+    app.dependency_overrides[get_enabled_barcode_providers] = lambda: [
+        "upcitemdb",
+        "upcitemdb",
+    ]
+    app.dependency_overrides[get_http_client] = mock_provider_client(handler)
+    response = api_client.post("/barcode/lookup", json={"barcode": "5900511100012"})
+
+    assert response.status_code == 200
+    assert response.json() is None
+    assert attempted_hosts == ["api.upcitemdb.com"]
 
 
 def test_barcode_lookup_returns_null_when_both_providers_miss(

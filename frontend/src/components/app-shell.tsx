@@ -6,6 +6,7 @@ const navItems = [
     { label: 'Library', to: '/app', icon: '🧩' },
     { label: 'Wishlist', to: '/app/wishlist', icon: '🛒' },
     { label: 'Tags', to: '/app/tags', icon: '🏷️' },
+    { label: 'Profile', to: '/app/profile', icon: '👤' },
 ]
 
 export function AppShell() {

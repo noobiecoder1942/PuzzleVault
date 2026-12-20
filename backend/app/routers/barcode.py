@@ -7,12 +7,15 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, field_validator
 
+from app.core.config import settings
 from app.core.dependencies import get_current_user
+from app.core.profile_settings import BarcodeProvider, get_profile_settings
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/barcode", tags=["barcode"])
 
 UPCITEMDB_LOOKUP_URL = "https://api.upcitemdb.com/prod/trial/lookup"
+BARCODE_SPIDER_PRODUCT_URL = "https://api.barcodespider.com/v2/products/{barcode}"
 OPEN_FOOD_FACTS_PRODUCT_URL = "https://world.openfoodfacts.org/api/v2/product/{barcode}.json"
 LOOKUP_TIMEOUT_SECONDS = 8.0
 
@@ -79,6 +82,23 @@ def _map_upcitemdb_item(item: dict[str, Any]) -> BarcodeLookupResult | None:
     )
 
 
+def _map_barcode_spider_product(product: dict[str, Any]) -> BarcodeLookupResult | None:
+    title = _clean_text(product.get("name"))
+    if not title:
+        return None
+
+    category = product.get("category")
+    category_name = category.get("path") if isinstance(category, dict) else None
+    return BarcodeLookupResult(
+        title=title,
+        brand=_clean_text(product.get("brand")) or _clean_text(product.get("manufacturer")),
+        piece_count=_find_piece_count(
+            title, product.get("description"), product.get("size"), category_name
+        ),
+        image_url=_first_image(product.get("images")),
+    )
+
+
 async def lookup_upcitemdb(client: httpx.AsyncClient, barcode: str) -> BarcodeLookupResult | None:
     response = await client.post(UPCITEMDB_LOOKUP_URL, json={"upc": barcode})
     if response.status_code == 404:
@@ -99,6 +119,36 @@ async def lookup_upcitemdb(client: httpx.AsyncClient, barcode: str) -> BarcodeLo
         ),
         None,
     )
+
+
+async def lookup_barcode_spider(
+    client: httpx.AsyncClient, barcode: str, api_key: str
+) -> BarcodeLookupResult | None:
+    response = await client.get(
+        BARCODE_SPIDER_PRODUCT_URL.format(barcode=barcode),
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+
+    payload = response.json()
+    if not isinstance(payload, dict):
+        return None
+
+    metadata = payload.get("meta")
+    if isinstance(metadata, dict) and metadata.get("success") is False:
+        if metadata.get("code") == 404:
+            return None
+        raise ValueError(
+            f"Barcode Spider returned an error: {metadata.get('message', 'unknown error')}"
+        )
+
+    product = payload.get("product")
+    if not isinstance(product, dict):
+        return None
+
+    return _map_barcode_spider_product(product)
 
 
 async def lookup_open_food_facts(
@@ -135,31 +185,40 @@ async def lookup_open_food_facts(
     )
 
 
+def get_enabled_barcode_providers(
+    current_user=Depends(get_current_user),
+) -> list[BarcodeProvider]:
+    return get_profile_settings(current_user.id)["barcode_providers"]
+
+
 @router.post("/lookup", response_model=BarcodeLookupResult | None)
 async def lookup_barcode(
     payload: BarcodeLookupRequest,
-    current_user=Depends(get_current_user),
+    enabled_providers: list[BarcodeProvider] = Depends(get_enabled_barcode_providers),
     client: httpx.AsyncClient = Depends(get_http_client),
 ) -> BarcodeLookupResult | None:
     provider_errors: list[Exception] = []
 
-    try:
-        upcitemdb_result = await lookup_upcitemdb(client, payload.barcode)
-    except (httpx.HTTPError, ValueError) as error:
-        logger.warning("UPCitemdb barcode lookup failed: %s", error)
-        provider_errors.append(error)
-    else:
-        if upcitemdb_result:
-            return upcitemdb_result
-
-    try:
-        open_food_facts_result = await lookup_open_food_facts(client, payload.barcode)
-    except (httpx.HTTPError, ValueError) as error:
-        logger.warning("Open Food Facts barcode lookup failed: %s", error)
-        provider_errors.append(error)
-    else:
-        if open_food_facts_result:
-            return open_food_facts_result
+    for provider in dict.fromkeys(enabled_providers):
+        try:
+            if provider == "upcitemdb":
+                result = await lookup_upcitemdb(client, payload.barcode)
+            elif provider == "barcode_spider":
+                if not settings.barcode_spider_api_key:
+                    continue
+                result = await lookup_barcode_spider(
+                    client,
+                    payload.barcode,
+                    settings.barcode_spider_api_key,
+                )
+            else:
+                result = await lookup_open_food_facts(client, payload.barcode)
+        except (httpx.HTTPError, ValueError) as error:
+            logger.warning("%s barcode lookup failed: %s", provider, error)
+            provider_errors.append(error)
+        else:
+            if result:
+                return result
 
     if provider_errors:
         raise HTTPException(

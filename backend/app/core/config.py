@@ -4,6 +4,7 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     supabase_url: str
     supabase_service_role_key: str
+    barcode_spider_api_key: str | None = None
     allowed_origins: list[str] = [
         "http://localhost:5173",
         "https://puzzlevault.onrender.com",

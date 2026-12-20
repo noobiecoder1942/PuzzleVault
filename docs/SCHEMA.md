@@ -299,6 +299,26 @@ Images are stored at path: `{user_id}/{puzzle_id}.jpg`
 
 ---
 
+## Migration 008 — ordered barcode providers
+
+```sql
+alter table public.profiles
+add column barcode_providers text[] not null
+  default array['upcitemdb', 'open_food_facts']::text[];
+
+alter table public.profiles
+add constraint profiles_barcode_providers_valid
+check (
+  cardinality(barcode_providers) > 0
+  and barcode_providers <@ array['upcitemdb', 'barcode_spider', 'open_food_facts']::text[]
+);
+```
+
+Providers are attempted once each, in the order stored in `profiles.barcode_providers`.
+The Barcode Spider API key remains a backend environment variable and is not stored per user.
+
+---
+
 ## Useful queries
 
 **Get puzzles with tags for a user:**
