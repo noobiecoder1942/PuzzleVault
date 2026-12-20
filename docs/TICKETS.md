@@ -95,7 +95,7 @@ Each ticket is scoped to a single PR / deployable unit.
 - [x] PV-065 · Call `POST /barcode/lookup` on successful decode
 - [x] PV-066 · Pre-fill add puzzle form with API lookup result
 - [x] PV-067 · Show manual entry fallback when lookup returns nothing
-- [ ] PV-068 · Add scan entry point button to library and add screens
+- [x] PV-068 · Add scan entry point button to library and add screens
 
 ## TIMER — Puzzle timer
 

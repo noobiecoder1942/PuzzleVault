@@ -1,11 +1,18 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { BarcodeScanIcon } from '@hugeicons/core-free-icons'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import type { BarcodeLookupResult } from '@/lib/barcode'
 import { fetchPuzzles, puzzlesQueryKey, type Puzzle } from '@/lib/puzzles'
 import { cn } from '@/lib/utils'
+
+const BarcodeScanner = lazy(() =>
+    import('@/components/barcode-scanner').then((module) => ({ default: module.BarcodeScanner }))
+)
 
 const statusFilters = [
     { value: 'all', label: 'All' },
@@ -31,6 +38,9 @@ function formatDuration(seconds: number) {
 export function LibraryPage() {
     const [statusFilter, setStatusFilter] = useState<PuzzleStatus>('all')
     const [selectedPuzzle, setSelectedPuzzle] = useState<Puzzle | null>(null)
+    const [showScanner, setShowScanner] = useState(false)
+    const [scannedBarcode, setScannedBarcode] = useState<string | null>(null)
+    const navigate = useNavigate()
     const {
         data: puzzles = [],
         isPending,
@@ -44,6 +54,11 @@ export function LibraryPage() {
         statusFilter === 'all'
             ? puzzles
             : puzzles.filter((puzzle) => puzzle.status === statusFilter)
+
+    const handleLookupResult = (barcode: string, result: BarcodeLookupResult | null) => {
+        setShowScanner(false)
+        navigate('/app/add', { state: { barcodeLookup: { barcode, result } } })
+    }
 
     return (
         <section className="space-y-8 pb-28">
@@ -69,11 +84,46 @@ export function LibraryPage() {
                         </Button>
                     ))}
 
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                            setScannedBarcode(null)
+                            setShowScanner(true)
+                        }}
+                    >
+                        <HugeiconsIcon icon={BarcodeScanIcon} size={16} />
+                        Scan barcode
+                    </Button>
+
                     <Button asChild variant="secondary">
                         <Link to="/app/add">Add puzzle</Link>
                     </Button>
                 </div>
             </div>
+
+            {showScanner && (
+                <Card className="space-y-4">
+                    <Suspense
+                        fallback={
+                            <p role="status" className="text-sm text-muted-foreground">
+                                Loading scanner…
+                            </p>
+                        }
+                    >
+                        <BarcodeScanner
+                            onDetected={setScannedBarcode}
+                            onLookupResult={handleLookupResult}
+                            onClose={() => setShowScanner(false)}
+                        />
+                    </Suspense>
+                    {scannedBarcode && (
+                        <p className="text-sm text-muted-foreground">
+                            Scanned barcode: {scannedBarcode}
+                        </p>
+                    )}
+                </Card>
+            )}
 
             {isPending ? (
                 <p role="status" className="py-10 text-center text-muted-foreground">

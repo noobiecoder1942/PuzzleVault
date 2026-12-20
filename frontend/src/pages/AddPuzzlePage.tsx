@@ -1,13 +1,22 @@
-import { useState, type FormEvent } from 'react'
+import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from 'react-router-dom'
-import { useLocation } from 'react-router-dom'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { BarcodeScanIcon } from '@hugeicons/core-free-icons'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { apiRequest } from '@/lib/api'
-import { hasBarcodeLookupDetails, type AddPuzzleRouteState } from '@/lib/barcode'
+import {
+    hasBarcodeLookupDetails,
+    type AddPuzzleRouteState,
+    type BarcodeLookupResult,
+} from '@/lib/barcode'
 import { puzzlesQueryKey } from '@/lib/puzzles'
+
+const BarcodeScanner = lazy(() =>
+    import('@/components/barcode-scanner').then((module) => ({ default: module.BarcodeScanner }))
+)
 
 const currencies = ['NOK', 'USD', 'EUR', 'INR']
 const statuses = [
@@ -46,22 +55,24 @@ const initialState: FormState = {
 
 export function AddPuzzlePage() {
     const location = useLocation()
-    const barcodeLookup = (location.state as AddPuzzleRouteState | null)?.barcodeLookup
+    const initialBarcodeLookup = (location.state as AddPuzzleRouteState | null)?.barcodeLookup
+    const [barcodeLookup, setBarcodeLookup] = useState(initialBarcodeLookup)
+    const [showScanner, setShowScanner] = useState(false)
     const showManualEntryFallback = Boolean(
         barcodeLookup && !hasBarcodeLookupDetails(barcodeLookup.result)
     )
     const [form, setForm] = useState<FormState>(() => ({
         ...initialState,
-        ...(barcodeLookup
+        ...(initialBarcodeLookup
             ? {
-                  barcode: barcodeLookup.barcode,
-                  title: barcodeLookup.result?.title ?? '',
-                  brand: barcodeLookup.result?.brand ?? '',
+                  barcode: initialBarcodeLookup.barcode,
+                  title: initialBarcodeLookup.result?.title ?? '',
+                  brand: initialBarcodeLookup.result?.brand ?? '',
                   pieceCount:
-                      barcodeLookup.result?.piece_count == null
+                      initialBarcodeLookup.result?.piece_count == null
                           ? ''
-                          : String(barcodeLookup.result.piece_count),
-                  imageUrl: barcodeLookup.result?.image_url ?? '',
+                          : String(initialBarcodeLookup.result.piece_count),
+                  imageUrl: initialBarcodeLookup.result?.image_url ?? '',
               }
             : {}),
     }))
@@ -75,6 +86,25 @@ export function AddPuzzlePage() {
         if (error) {
             setError(null)
         }
+    }
+
+    const handleBarcodeDetected = (barcode: string) => {
+        setBarcodeLookup(undefined)
+        setForm((current) => ({ ...current, barcode }))
+    }
+
+    const handleBarcodeLookupResult = (barcode: string, result: BarcodeLookupResult | null) => {
+        setBarcodeLookup({ barcode, result })
+        setForm((current) => ({
+            ...current,
+            barcode,
+            title: result?.title?.trim() ? result.title : current.title,
+            brand: result?.brand?.trim() ? result.brand : current.brand,
+            pieceCount:
+                result?.piece_count == null ? current.pieceCount : String(result.piece_count),
+            imageUrl: result?.image_url?.trim() ? result.image_url : current.imageUrl,
+        }))
+        setShowScanner(false)
     }
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -128,10 +158,38 @@ export function AddPuzzlePage() {
                         </p>
                     </div>
 
-                    <Button asChild variant="outline">
-                        <Link to="/app">Cancel</Link>
-                    </Button>
+                    <div className="flex gap-2">
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => setShowScanner(true)}
+                        >
+                            <HugeiconsIcon icon={BarcodeScanIcon} size={16} />
+                            Scan barcode
+                        </Button>
+                        <Button asChild variant="outline">
+                            <Link to="/app">Cancel</Link>
+                        </Button>
+                    </div>
                 </div>
+
+                {showScanner && (
+                    <div className="mt-6 border-t border-border pt-6">
+                        <Suspense
+                            fallback={
+                                <p role="status" className="text-sm text-muted-foreground">
+                                    Loading scanner…
+                                </p>
+                            }
+                        >
+                            <BarcodeScanner
+                                onDetected={handleBarcodeDetected}
+                                onLookupResult={handleBarcodeLookupResult}
+                                onClose={() => setShowScanner(false)}
+                            />
+                        </Suspense>
+                    </div>
+                )}
 
                 {error && (
                     <div className="mt-6 rounded-3xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
