@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { apiRequest } from '@/lib/api'
+import type { AddPuzzleRouteState } from '@/lib/barcode'
 import { puzzlesQueryKey } from '@/lib/puzzles'
 
 const currencies = ['NOK', 'USD', 'EUR', 'INR']
@@ -43,7 +45,23 @@ const initialState: FormState = {
 }
 
 export function AddPuzzlePage() {
-    const [form, setForm] = useState<FormState>(initialState)
+    const location = useLocation()
+    const barcodeLookup = (location.state as AddPuzzleRouteState | null)?.barcodeLookup
+    const [form, setForm] = useState<FormState>(() => ({
+        ...initialState,
+        ...(barcodeLookup
+            ? {
+                  barcode: barcodeLookup.barcode,
+                  title: barcodeLookup.result?.title ?? '',
+                  brand: barcodeLookup.result?.brand ?? '',
+                  pieceCount:
+                      barcodeLookup.result?.piece_count == null
+                          ? ''
+                          : String(barcodeLookup.result.piece_count),
+                  imageUrl: barcodeLookup.result?.image_url ?? '',
+              }
+            : {}),
+    }))
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const navigate = useNavigate()

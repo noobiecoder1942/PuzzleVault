@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import Quagga, { type QuaggaJSResultObject } from '@ericblade/quagga2'
 
 import { Button } from '@/components/ui/button'
+import type { BarcodeLookupResult } from '@/lib/barcode'
 import { apiRequest } from '@/lib/api'
 
 type BarcodeScannerProps = {
     onDetected: (code: string) => void
-    onLookupResult?: (code: string, result: unknown) => void
+    onLookupResult?: (code: string, result: BarcodeLookupResult | null) => void
     onClose?: () => void
 }
 
@@ -79,7 +80,7 @@ export function BarcodeScanner({ onDetected, onLookupResult, onClose }: BarcodeS
                 Quagga.offDetected(handleDetected)
                 void Quagga.stop()
                 setLookupInProgress(true)
-                const lookupRequest = apiRequest<unknown>('/barcode/lookup', {
+                const lookupRequest = apiRequest<BarcodeLookupResult | null>('/barcode/lookup', {
                     method: 'POST',
                     body: JSON.stringify({ barcode: code }),
                 })
