@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { env } from '@/lib/env'
-import { supabase } from '@/lib/supabase'
+import { apiRequest } from '@/lib/api'
+import { puzzlesQueryKey } from '@/lib/puzzles'
 
 const currencies = ['NOK', 'USD', 'EUR', 'INR']
 const statuses = [
@@ -46,6 +47,7 @@ export function AddPuzzlePage() {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const navigate = useNavigate()
+    const queryClient = useQueryClient()
 
     const handleChange = (field: keyof FormState, value: string) => {
         setForm((current) => ({ ...current, [field]: value }))
@@ -60,16 +62,6 @@ export function AddPuzzlePage() {
         setError(null)
 
         try {
-            const {
-                data: { session },
-                error: sessionError,
-            } = await supabase.auth.getSession()
-
-            if (sessionError || !session?.access_token) {
-                setError('Unable to authenticate. Please sign in again.')
-                return
-            }
-
             const payload = {
                 title: form.title,
                 brand: form.brand || undefined,
@@ -83,25 +75,19 @@ export function AddPuzzlePage() {
                 image_url: form.imageUrl || undefined,
             }
 
-            const response = await fetch(`${env.apiUrl}/puzzles`, {
+            await apiRequest('/puzzles', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${session.access_token}`,
-                },
                 body: JSON.stringify(payload),
             })
 
-            const result = await response.json().catch(() => null)
-
-            if (!response.ok) {
-                setError(result?.detail || 'Failed to create puzzle. Please try again.')
-                return
-            }
-
+            await queryClient.invalidateQueries({ queryKey: puzzlesQueryKey })
             navigate('/app')
-        } catch {
-            setError('Unable to reach the server. Please try again.')
+        } catch (requestError) {
+            setError(
+                requestError instanceof Error
+                    ? requestError.message
+                    : 'Failed to create puzzle. Please try again.'
+            )
         } finally {
             setLoading(false)
         }
@@ -192,7 +178,9 @@ export function AddPuzzlePage() {
                                 min="0"
                                 className="w-full rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                                 value={form.missingPieces}
-                                onChange={(event) => handleChange('missingPieces', event.target.value)}
+                                onChange={(event) =>
+                                    handleChange('missingPieces', event.target.value)
+                                }
                             />
                         </label>
 
@@ -205,13 +193,17 @@ export function AddPuzzlePage() {
                                     step="0.01"
                                     className="w-full rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                                     value={form.purchasePrice}
-                                    onChange={(event) => handleChange('purchasePrice', event.target.value)}
+                                    onChange={(event) =>
+                                        handleChange('purchasePrice', event.target.value)
+                                    }
                                     placeholder="299.99"
                                 />
                                 <select
                                     className="w-32 rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                                     value={form.purchaseCurrency}
-                                    onChange={(event) => handleChange('purchaseCurrency', event.target.value)}
+                                    onChange={(event) =>
+                                        handleChange('purchaseCurrency', event.target.value)
+                                    }
                                 >
                                     {currencies.map((currency) => (
                                         <option key={currency} value={currency}>
@@ -250,14 +242,17 @@ export function AddPuzzlePage() {
                         <textarea
                             className="min-h-28 w-full resize-none rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
                             value={form.missingPiecesNotes}
-                            onChange={(event) => handleChange('missingPiecesNotes', event.target.value)}
+                            onChange={(event) =>
+                                handleChange('missingPiecesNotes', event.target.value)
+                            }
                             placeholder="Add notes for missing pieces or condition."
                         />
                     </label>
 
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-sm text-muted-foreground">
-                            This form submits to the backend API and will create a new puzzle for your account.
+                            This form submits to the backend API and will create a new puzzle for
+                            your account.
                         </p>
                         <Button type="submit" disabled={loading}>
                             {loading ? 'Adding…' : 'Add puzzle'}

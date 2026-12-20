@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { fetchPuzzles, puzzlesQueryKey, type Puzzle } from '@/lib/puzzles'
 import { cn } from '@/lib/utils'
 
 const statusFilters = [
@@ -13,73 +15,6 @@ const statusFilters = [
 ] as const
 
 type PuzzleStatus = (typeof statusFilters)[number]['value']
-
-type Puzzle = {
-    id: string
-    title: string
-    brand?: string
-    status: PuzzleStatus
-    pieceCount?: number
-    missingPieces?: number
-    missingPiecesNotes?: string
-    purchase_price?: number
-    purchase_currency?: string
-    barcode?: string
-    image?: string
-    totalSeconds?: number
-    completed_at?: string
-    created_at?: string
-}
-
-const puzzles: Puzzle[] = [
-    {
-        id: 'puzzle-1',
-        title: 'Nordic Winter Cabin',
-        brand: 'Jigsaw Journey',
-        status: 'owned' as const,
-        pieceCount: 1000,
-        missingPieces: 0,
-        totalSeconds: 0,
-    },
-    {
-        id: 'puzzle-2',
-        title: 'Sunset Cityscape',
-        brand: 'Urban Puzzles',
-        status: 'in_progress' as const,
-        pieceCount: 750,
-        missingPieces: 2,
-        totalSeconds: 1720,
-        image: undefined,
-    },
-    {
-        id: 'puzzle-3',
-        title: 'Botanical Garden',
-        brand: 'FloraFolk',
-        status: 'completed' as const,
-        pieceCount: 500,
-        missingPieces: 0,
-        totalSeconds: 5400,
-    },
-    {
-        id: 'puzzle-4',
-        title: 'Retro Arcade',
-        brand: 'Pixel Puzzles',
-        status: 'owned' as const,
-        pieceCount: 1500,
-        missingPieces: 5,
-        totalSeconds: 0,
-        image: 'https://images.unsplash.com/photo-1518791841217-8f162f1e1131?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder',
-    },
-    {
-        id: 'puzzle-5',
-        title: 'Ocean Voyage',
-        brand: 'Seaside Scenes',
-        status: 'in_progress' as const,
-        pieceCount: 1200,
-        missingPieces: 1,
-        totalSeconds: 2200,
-    },
-]
 
 const statusStyles: Record<Exclude<PuzzleStatus, 'all'>, string> = {
     owned: 'bg-primary/10 text-primary',
@@ -95,15 +30,20 @@ function formatDuration(seconds: number) {
 
 export function LibraryPage() {
     const [statusFilter, setStatusFilter] = useState<PuzzleStatus>('all')
-    const [selectedPuzzle, setSelectedPuzzle] = useState<(typeof puzzles)[number] | null>(null)
+    const [selectedPuzzle, setSelectedPuzzle] = useState<Puzzle | null>(null)
+    const {
+        data: puzzles = [],
+        isPending,
+        isError,
+        error,
+        isFetching,
+        refetch,
+    } = useQuery({ queryKey: puzzlesQueryKey, queryFn: fetchPuzzles })
 
-    const visiblePuzzles = useMemo(
-        () =>
-            statusFilter === 'all'
-                ? puzzles
-                : puzzles.filter((puzzle) => puzzle.status === statusFilter),
-        [statusFilter]
-    )
+    const visiblePuzzles =
+        statusFilter === 'all'
+            ? puzzles
+            : puzzles.filter((puzzle) => puzzle.status === statusFilter)
 
     return (
         <section className="space-y-8 pb-28">
@@ -135,128 +75,168 @@ export function LibraryPage() {
                 </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {visiblePuzzles.map((puzzle) => (
-                    <Card
-                        key={puzzle.id}
-                        className="space-y-4 cursor-pointer"
-                        onClick={() => setSelectedPuzzle(puzzle)}
-                    >
-                        <div className="flex items-start gap-4">
-                            <div className="shrink-0">
-                                <img
-                                    src={puzzle.image ?? placeholderImage}
-                                    alt={puzzle.title}
-                                    className="h-28 w-40 rounded-md object-cover"
-                                />
-                            </div>
+            {isPending ? (
+                <p role="status" className="py-10 text-center text-muted-foreground">
+                    Loading your puzzles…
+                </p>
+            ) : isError && puzzles.length === 0 ? (
+                <div role="alert" className="space-y-3 py-10 text-center">
+                    <p className="text-destructive">
+                        {error instanceof Error ? error.message : 'Unable to load your puzzles.'}
+                    </p>
+                    <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}>
+                        {isFetching ? 'Retrying…' : 'Retry'}
+                    </Button>
+                </div>
+            ) : puzzles.length === 0 ? (
+                <div className="space-y-3 py-10 text-center">
+                    <h2 className="text-xl font-semibold">No puzzles yet</h2>
+                    <p className="text-muted-foreground">Add a puzzle to start your collection.</p>
+                    <Button asChild>
+                        <Link to="/app/add">Add puzzle</Link>
+                    </Button>
+                </div>
+            ) : (
+                <>
+                    {isError && (
+                        <p role="alert" className="text-center text-sm text-destructive">
+                            Could not refresh your puzzles. Showing the last loaded data.
+                        </p>
+                    )}
+                    {visiblePuzzles.length === 0 ? (
+                        <p className="py-10 text-center text-muted-foreground">
+                            No puzzles match this status.
+                        </p>
+                    ) : (
+                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                            {visiblePuzzles.map((puzzle) => (
+                                <Card
+                                    key={puzzle.id}
+                                    className="space-y-4 cursor-pointer"
+                                    onClick={() => setSelectedPuzzle(puzzle)}
+                                >
+                                    <div className="flex items-start gap-4">
+                                        <div className="shrink-0">
+                                            <img
+                                                src={puzzle.image_url ?? placeholderImage}
+                                                alt={puzzle.title}
+                                                className="h-28 w-40 rounded-md object-cover"
+                                            />
+                                        </div>
 
-                            <div className="flex-1">
-                                <p className="text-sm uppercase tracking-[0.35em] text-muted-foreground">
-                                    {puzzle.brand}
+                                        <div className="flex-1">
+                                            <p className="text-sm uppercase tracking-[0.35em] text-muted-foreground">
+                                                {puzzle.brand}
+                                            </p>
+                                            <h2 className="mt-2 text-xl font-semibold">
+                                                {puzzle.title}
+                                            </h2>
+                                            <div className="mt-3 grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
+                                                <div>
+                                                    <p className="font-medium text-foreground">
+                                                        {puzzle.piece_count ?? '—'}
+                                                    </p>
+                                                    <p>Pieces</p>
+                                                </div>
+                                                <div>
+                                                    <p className="font-medium text-foreground">
+                                                        {puzzle.missing_pieces}
+                                                    </p>
+                                                    <p>Missing</p>
+                                                </div>
+                                                <div>
+                                                    <p className="font-medium text-foreground">
+                                                        {puzzle.total_seconds > 0
+                                                            ? formatDuration(puzzle.total_seconds)
+                                                            : '—'}
+                                                    </p>
+                                                    <p>Time</p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="ml-2 flex items-start">
+                                            <span
+                                                className={cn(
+                                                    'rounded-full px-3 py-1 text-xs font-semibold',
+                                                    statusStyles[puzzle.status]
+                                                )}
+                                            >
+                                                {puzzle.status.replace('_', ' ')}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </Card>
+                            ))}
+                        </div>
+                    )}
+
+                    {selectedPuzzle && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center">
+                            <div
+                                className="absolute inset-0 bg-black/50"
+                                onClick={() => setSelectedPuzzle(null)}
+                            />
+
+                            <div className="relative z-10 mx-4 w-full max-w-3xl rounded-lg bg-card p-6">
+                                <button
+                                    className="absolute right-4 top-4 text-muted-foreground"
+                                    onClick={() => setSelectedPuzzle(null)}
+                                >
+                                    ✕
+                                </button>
+
+                                <img
+                                    src={selectedPuzzle.image_url ?? placeholderImage}
+                                    alt={selectedPuzzle.title}
+                                    className="mb-4 h-64 w-full rounded-md object-cover"
+                                />
+
+                                <h2 className="text-2xl font-semibold">{selectedPuzzle.title}</h2>
+                                <p className="text-sm text-muted-foreground">
+                                    {selectedPuzzle.brand}
                                 </p>
-                                <h2 className="mt-2 text-xl font-semibold">{puzzle.title}</h2>
-                                <div className="mt-3 grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
+
+                                <div className="mt-4 grid gap-3 text-sm text-muted-foreground sm:grid-cols-2">
                                     <div>
                                         <p className="font-medium text-foreground">
-                                            {puzzle.pieceCount}
+                                            {selectedPuzzle.piece_count ?? '—'}
                                         </p>
                                         <p>Pieces</p>
                                     </div>
                                     <div>
                                         <p className="font-medium text-foreground">
-                                            {puzzle.missingPieces}
+                                            {selectedPuzzle.missing_pieces}
                                         </p>
                                         <p>Missing</p>
                                     </div>
                                     <div>
                                         <p className="font-medium text-foreground">
-                                            {(puzzle.totalSeconds ?? 0) > 0
-                                                ? formatDuration(puzzle.totalSeconds ?? 0)
-                                                : '—'}
+                                            {selectedPuzzle.purchase_price ?? '—'}
                                         </p>
-                                        <p>Time</p>
+                                        <p>Purchase price</p>
+                                    </div>
+                                    <div>
+                                        <p className="font-medium text-foreground">
+                                            {selectedPuzzle.barcode ?? '—'}
+                                        </p>
+                                        <p>Barcode</p>
                                     </div>
                                 </div>
-                            </div>
 
-                            <div className="ml-2 flex items-start">
-                                <span
-                                    className={cn(
-                                        'rounded-full px-3 py-1 text-xs font-semibold',
-                                        statusStyles[puzzle.status as Exclude<PuzzleStatus, 'all'>]
-                                    )}
-                                >
-                                    {puzzle.status.replace('_', ' ')}
-                                </span>
-                            </div>
-                        </div>
-                    </Card>
-                ))}
-            </div>
-
-            {selectedPuzzle && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center">
-                    <div
-                        className="absolute inset-0 bg-black/50"
-                        onClick={() => setSelectedPuzzle(null)}
-                    />
-
-                    <div className="relative z-10 mx-4 w-full max-w-3xl rounded-lg bg-card p-6">
-                        <button
-                            className="absolute right-4 top-4 text-muted-foreground"
-                            onClick={() => setSelectedPuzzle(null)}
-                        >
-                            ✕
-                        </button>
-
-                        <img
-                            src={selectedPuzzle.image ?? placeholderImage}
-                            alt={selectedPuzzle.title}
-                            className="mb-4 h-64 w-full rounded-md object-cover"
-                        />
-
-                        <h2 className="text-2xl font-semibold">{selectedPuzzle.title}</h2>
-                        <p className="text-sm text-muted-foreground">{selectedPuzzle.brand}</p>
-
-                        <div className="mt-4 grid gap-3 text-sm text-muted-foreground sm:grid-cols-2">
-                            <div>
-                                <p className="font-medium text-foreground">
-                                    {selectedPuzzle.pieceCount ?? '—'}
-                                </p>
-                                <p>Pieces</p>
-                            </div>
-                            <div>
-                                <p className="font-medium text-foreground">
-                                    {selectedPuzzle.missingPieces ?? '—'}
-                                </p>
-                                <p>Missing</p>
-                            </div>
-                            <div>
-                                <p className="font-medium text-foreground">
-                                    {selectedPuzzle.purchase_price ?? '—'}
-                                </p>
-                                <p>Purchase price</p>
-                            </div>
-                            <div>
-                                <p className="font-medium text-foreground">
-                                    {selectedPuzzle.barcode ?? '—'}
-                                </p>
-                                <p>Barcode</p>
+                                <div className="mt-6 flex justify-end">
+                                    <Link
+                                        to={`/puzzles/${selectedPuzzle.id}`}
+                                        className="text-sm font-medium text-primary"
+                                        onClick={() => setSelectedPuzzle(null)}
+                                    >
+                                        See details →
+                                    </Link>
+                                </div>
                             </div>
                         </div>
-
-                        <div className="mt-6 flex justify-end">
-                            <Link
-                                to={`/puzzles/${selectedPuzzle.id}`}
-                                className="text-sm font-medium text-primary"
-                                onClick={() => setSelectedPuzzle(null)}
-                            >
-                                See details →
-                            </Link>
-                        </div>
-                    </div>
-                </div>
+                    )}
+                </>
             )}
         </section>
     )
