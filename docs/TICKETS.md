@@ -90,7 +90,7 @@ Each ticket is scoped to a single PR / deployable unit.
 ## SCAN — Barcode scanner
 
 - [x] PV-062 · Install Quagga2 and create barcode scanner component
-- [ ] PV-063 · Request camera permission and handle denial gracefully
+- [x] PV-063 · Request camera permission and handle denial gracefully
 - [ ] PV-064 · Decode EAN-13 / UPC-A from live camera stream
 - [ ] PV-065 · Call `POST /barcode/lookup` on successful decode
 - [ ] PV-066 · Pre-fill add puzzle form with API lookup result

@@ -8,10 +8,44 @@ type BarcodeScannerProps = {
     onClose?: () => void
 }
 
+function getCameraErrorMessage(error: unknown): string {
+    const name =
+        typeof error === 'object' &&
+        error !== null &&
+        'name' in error &&
+        typeof error.name === 'string'
+            ? error.name
+            : ''
+    const message = error instanceof Error ? error.message.toLowerCase() : ''
+
+    if (
+        name === 'NotAllowedError' ||
+        name === 'PermissionDeniedError' ||
+        message.includes('permission denied')
+    ) {
+        return 'Camera access was denied. Allow camera access in your browser settings, then reopen the scanner.'
+    }
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        return 'No camera was found on this device.'
+    }
+    if (name === 'NotReadableError' || name === 'TrackStartError') {
+        return 'The camera is already in use by another app. Close it and reopen the scanner.'
+    }
+
+    return 'Unable to start the barcode scanner. Check your camera settings and try again.'
+}
+
 export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
     const targetRef = useRef<HTMLDivElement>(null)
     const onDetectedRef = useRef(onDetected)
     const [error, setError] = useState<string | null>(null)
+    const [requestingPermission, setRequestingPermission] = useState(true)
+    const cameraUnavailableMessage =
+        typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia
+            ? typeof window !== 'undefined' && window.isSecureContext
+                ? 'Camera access is not supported in this browser.'
+                : 'Camera access requires HTTPS or localhost.'
+            : null
 
     useEffect(() => {
         onDetectedRef.current = onDetected
@@ -19,7 +53,7 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
 
     useEffect(() => {
         const target = targetRef.current
-        if (!target) {
+        if (!target || !navigator.mediaDevices?.getUserMedia) {
             return
         }
 
@@ -53,15 +87,23 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
                 }
 
                 if (initializationError) {
-                    setError('Unable to start the barcode scanner.')
+                    setError(getCameraErrorMessage(initializationError))
+                    setRequestingPermission(false)
                     return
                 }
 
-                Quagga.start()
+                try {
+                    Quagga.start()
+                    setRequestingPermission(false)
+                } catch (startError) {
+                    setError(getCameraErrorMessage(startError))
+                    setRequestingPermission(false)
+                }
             }
-        ).catch(() => {
+        ).catch((initializationError: unknown) => {
             if (mounted) {
-                setError('Unable to start the barcode scanner.')
+                setError(getCameraErrorMessage(initializationError))
+                setRequestingPermission(false)
             }
         })
 
@@ -83,16 +125,21 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
                 )}
             </div>
 
-            {error ? (
+            {error || cameraUnavailableMessage ? (
                 <p role="alert" className="text-sm text-destructive">
-                    {error}
+                    {error ?? cameraUnavailableMessage}
                 </p>
             ) : (
-                <div
-                    ref={targetRef}
-                    aria-label="Camera preview"
-                    className="relative aspect-4/3 overflow-hidden rounded-xl bg-neutral-950 [&_canvas]:absolute [&_canvas]:inset-0 [&_canvas]:h-full [&_canvas]:w-full [&_video]:h-full [&_video]:w-full [&_video]:object-cover"
-                />
+                <>
+                    <p role="status" className="text-sm text-muted-foreground">
+                        {requestingPermission ? 'Requesting camera permission…' : 'Camera ready.'}
+                    </p>
+                    <div
+                        ref={targetRef}
+                        aria-label="Camera preview"
+                        className="relative aspect-4/3 overflow-hidden rounded-xl bg-neutral-950 [&_canvas]:absolute [&_canvas]:inset-0 [&_canvas]:h-full [&_canvas]:w-full [&_video]:h-full [&_video]:w-full [&_video]:object-cover"
+                    />
+                </>
             )}
         </section>
     )
