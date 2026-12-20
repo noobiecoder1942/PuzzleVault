@@ -58,9 +58,17 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
         }
 
         let mounted = true
+        let detected = false
         const handleDetected = (result: QuaggaJSResultObject) => {
             const code = result.codeResult?.code
-            if (mounted && code) {
+            const format = result.codeResult?.format
+            const isEan13 = format === 'ean_13' && code?.length === 13
+            const isUpcA = format === 'upc_a' && code?.length === 12
+
+            if (mounted && !detected && code && (isEan13 || isUpcA)) {
+                detected = true
+                Quagga.offDetected(handleDetected)
+                void Quagga.stop()
                 onDetectedRef.current(code)
             }
         }
@@ -74,7 +82,7 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
                     constraints: { facingMode: 'environment' },
                 },
                 decoder: {
-                    readers: ['code_128_reader', 'ean_reader', 'ean_8_reader', 'upc_reader'],
+                    readers: ['ean_reader', 'upc_reader'],
                 },
                 locate: true,
             },
