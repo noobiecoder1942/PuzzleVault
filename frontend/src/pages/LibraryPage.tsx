@@ -118,7 +118,7 @@ export function LibraryPage() {
                     </p>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     {statusFilters.map((filter) => (
                         <Button
                             key={filter.value}
@@ -128,6 +128,10 @@ export function LibraryPage() {
                             {filter.label}
                         </Button>
                     ))}
+
+                    <Button asChild variant="secondary">
+                        <Link to="/app/add">Add puzzle</Link>
+                    </Button>
                 </div>
             </div>
 

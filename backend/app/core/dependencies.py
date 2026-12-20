@@ -18,7 +18,15 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    user = supabase_client.auth.get_user(credentials.credentials)
+    user_response = supabase_client.auth.get_user(credentials.credentials)
+    if not user_response:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired Supabase JWT",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    user = getattr(user_response, "user", user_response)
     if not user or not getattr(user, "id", None):
         raise HTTPException(
             status_code=401,

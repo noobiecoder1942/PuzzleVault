@@ -1,0 +1,270 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { env } from '@/lib/env'
+import { supabase } from '@/lib/supabase'
+
+const currencies = ['NOK', 'USD', 'EUR', 'INR']
+const statuses = [
+    { value: 'owned', label: 'Owned' },
+    { value: 'in_progress', label: 'In progress' },
+    { value: 'completed', label: 'Completed' },
+] as const
+
+type Status = (typeof statuses)[number]['value']
+
+type FormState = {
+    title: string
+    brand: string
+    status: Status
+    pieceCount: string
+    missingPieces: string
+    missingPiecesNotes: string
+    purchasePrice: string
+    purchaseCurrency: string
+    barcode: string
+    imageUrl: string
+}
+
+const initialState: FormState = {
+    title: '',
+    brand: '',
+    status: 'owned',
+    pieceCount: '',
+    missingPieces: '0',
+    missingPiecesNotes: '',
+    purchasePrice: '',
+    purchaseCurrency: 'NOK',
+    barcode: '',
+    imageUrl: '',
+}
+
+export function AddPuzzlePage() {
+    const [form, setForm] = useState<FormState>(initialState)
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+    const navigate = useNavigate()
+
+    const handleChange = (field: keyof FormState, value: string) => {
+        setForm((current) => ({ ...current, [field]: value }))
+        if (error) {
+            setError(null)
+        }
+    }
+
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault()
+        setLoading(true)
+        setError(null)
+
+        try {
+            const {
+                data: { session },
+                error: sessionError,
+            } = await supabase.auth.getSession()
+
+            if (sessionError || !session?.access_token) {
+                setError('Unable to authenticate. Please sign in again.')
+                return
+            }
+
+            const payload = {
+                title: form.title,
+                brand: form.brand || undefined,
+                status: form.status,
+                piece_count: form.pieceCount ? Number(form.pieceCount) : undefined,
+                missing_pieces: form.missingPieces ? Number(form.missingPieces) : undefined,
+                missing_pieces_notes: form.missingPiecesNotes || undefined,
+                purchase_price: form.purchasePrice ? Number(form.purchasePrice) : undefined,
+                purchase_currency: form.purchaseCurrency || undefined,
+                barcode: form.barcode || undefined,
+                image_url: form.imageUrl || undefined,
+            }
+
+            const response = await fetch(`${env.apiUrl}/puzzles`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${session.access_token}`,
+                },
+                body: JSON.stringify(payload),
+            })
+
+            const result = await response.json().catch(() => null)
+
+            if (!response.ok) {
+                setError(result?.detail || 'Failed to create puzzle. Please try again.')
+                return
+            }
+
+            navigate('/app')
+        } catch {
+            setError('Unable to reach the server. Please try again.')
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    return (
+        <section className="space-y-6 pb-28">
+            <Card>
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <p className="text-sm uppercase tracking-[0.35em] text-muted-foreground">
+                            Add puzzle
+                        </p>
+                        <h1 className="mt-2 text-3xl font-bold">Manual puzzle entry</h1>
+                        <p className="mt-2 max-w-2xl text-muted-foreground">
+                            Enter a new puzzle into your collection.
+                        </p>
+                    </div>
+
+                    <Button asChild variant="outline">
+                        <Link to="/app">Cancel</Link>
+                    </Button>
+                </div>
+
+                {error && (
+                    <div className="mt-6 rounded-3xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+                        {error}
+                    </div>
+                )}
+                <form className="mt-6 space-y-6" onSubmit={handleSubmit}>
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <label className="space-y-2 text-sm">
+                            <span className="font-medium text-foreground">Title</span>
+                            <input
+                                className="w-full rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                value={form.title}
+                                onChange={(event) => handleChange('title', event.target.value)}
+                                placeholder="e.g. Alpine Lodge"
+                                required
+                            />
+                        </label>
+
+                        <label className="space-y-2 text-sm">
+                            <span className="font-medium text-foreground">Brand</span>
+                            <input
+                                className="w-full rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                value={form.brand}
+                                onChange={(event) => handleChange('brand', event.target.value)}
+                                placeholder="e.g. Puzzle Palace"
+                            />
+                        </label>
+                    </div>
+
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <label className="space-y-2 text-sm">
+                            <span className="font-medium text-foreground">Status</span>
+                            <select
+                                className="w-full rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                value={form.status}
+                                onChange={(event) => handleChange('status', event.target.value)}
+                            >
+                                {statuses.map((item) => (
+                                    <option key={item.value} value={item.value}>
+                                        {item.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <label className="space-y-2 text-sm">
+                            <span className="font-medium text-foreground">Piece count</span>
+                            <input
+                                type="number"
+                                min="0"
+                                className="w-full rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                value={form.pieceCount}
+                                onChange={(event) => handleChange('pieceCount', event.target.value)}
+                                placeholder="1000"
+                            />
+                        </label>
+                    </div>
+
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <label className="space-y-2 text-sm">
+                            <span className="font-medium text-foreground">Missing pieces</span>
+                            <input
+                                type="number"
+                                min="0"
+                                className="w-full rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                value={form.missingPieces}
+                                onChange={(event) => handleChange('missingPieces', event.target.value)}
+                            />
+                        </label>
+
+                        <label className="space-y-2 text-sm">
+                            <span className="font-medium text-foreground">Purchase price</span>
+                            <div className="flex gap-3">
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    className="w-full rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                    value={form.purchasePrice}
+                                    onChange={(event) => handleChange('purchasePrice', event.target.value)}
+                                    placeholder="299.99"
+                                />
+                                <select
+                                    className="w-32 rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                    value={form.purchaseCurrency}
+                                    onChange={(event) => handleChange('purchaseCurrency', event.target.value)}
+                                >
+                                    {currencies.map((currency) => (
+                                        <option key={currency} value={currency}>
+                                            {currency}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <label className="space-y-2 text-sm">
+                            <span className="font-medium text-foreground">Barcode</span>
+                            <input
+                                className="w-full rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                value={form.barcode}
+                                onChange={(event) => handleChange('barcode', event.target.value)}
+                                placeholder="e.g. 123456789012"
+                            />
+                        </label>
+
+                        <label className="space-y-2 text-sm">
+                            <span className="font-medium text-foreground">Image URL</span>
+                            <input
+                                className="w-full rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                value={form.imageUrl}
+                                onChange={(event) => handleChange('imageUrl', event.target.value)}
+                                placeholder="https://..."
+                            />
+                        </label>
+                    </div>
+
+                    <label className="space-y-2 text-sm">
+                        <span className="font-medium text-foreground">Missing pieces notes</span>
+                        <textarea
+                            className="min-h-28 w-full resize-none rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                            value={form.missingPiecesNotes}
+                            onChange={(event) => handleChange('missingPiecesNotes', event.target.value)}
+                            placeholder="Add notes for missing pieces or condition."
+                        />
+                    </label>
+
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-sm text-muted-foreground">
+                            This form submits to the backend API and will create a new puzzle for your account.
+                        </p>
+                        <Button type="submit" disabled={loading}>
+                            {loading ? 'Adding…' : 'Add puzzle'}
+                        </Button>
+                    </div>
+                </form>
+            </Card>
+        </section>
+    )
+}

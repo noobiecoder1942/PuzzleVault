@@ -74,7 +74,7 @@ Each ticket is scoped to a single PR / deployable unit.
 - [x] PV-051 · Build puzzle library grid view with status filter tabs
 - [ ] PV-052 · Build puzzle library list view toggle
 - [ ] PV-053 · Build puzzle detail page — info, tags, session history
-- [ ] PV-054 · Build add puzzle form (manual entry)
+- [x] PV-054 · Build add puzzle form (manual entry)
 - [ ] PV-055 · Build image upload with client-side compression
 - [ ] PV-056 · Build tag manager — create, color, delete tags
 - [ ] PV-057 · Build inline tag selector on puzzle form and detail
