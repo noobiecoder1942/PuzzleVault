@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { BarcodeScanIcon } from '@hugeicons/core-free-icons'
+import { BarcodeScanIcon, Search01Icon } from '@hugeicons/core-free-icons'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
@@ -78,6 +78,9 @@ export function AddPuzzlePage() {
     }))
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const [lookupLoading, setLookupLoading] = useState(false)
+    const [lookupError, setLookupError] = useState<string | null>(null)
+    const [lookupMessage, setLookupMessage] = useState<string | null>(null)
     const navigate = useNavigate()
     const queryClient = useQueryClient()
 
@@ -86,10 +89,17 @@ export function AddPuzzlePage() {
         if (error) {
             setError(null)
         }
+        if (field === 'barcode') {
+            setBarcodeLookup(undefined)
+            setLookupError(null)
+            setLookupMessage(null)
+        }
     }
 
     const handleBarcodeDetected = (barcode: string) => {
         setBarcodeLookup(undefined)
+        setLookupError(null)
+        setLookupMessage(null)
         setForm((current) => ({ ...current, barcode }))
     }
 
@@ -105,6 +115,37 @@ export function AddPuzzlePage() {
             imageUrl: result?.image_url?.trim() ? result.image_url : current.imageUrl,
         }))
         setShowScanner(false)
+    }
+
+    const handleManualBarcodeLookup = async () => {
+        const barcode = form.barcode.trim()
+        if (!barcode) {
+            return
+        }
+
+        setLookupLoading(true)
+        setLookupError(null)
+        setLookupMessage(null)
+        setBarcodeLookup(undefined)
+
+        try {
+            const result = await apiRequest<BarcodeLookupResult | null>('/barcode/lookup', {
+                method: 'POST',
+                body: JSON.stringify({ barcode }),
+            })
+            handleBarcodeLookupResult(barcode, result)
+            if (hasBarcodeLookupDetails(result)) {
+                setLookupMessage('Product details found. Review the fields before saving.')
+            }
+        } catch (lookupRequestError) {
+            setLookupError(
+                lookupRequestError instanceof Error
+                    ? lookupRequestError.message
+                    : 'Barcode lookup failed. Please try again.'
+            )
+        } finally {
+            setLookupLoading(false)
+        }
     }
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -195,6 +236,19 @@ export function AddPuzzlePage() {
                     <div className="mt-6 rounded-3xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
                         {error}
                     </div>
+                )}
+                {lookupError && (
+                    <div
+                        role="alert"
+                        className="mt-6 rounded-3xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
+                    >
+                        {lookupError}
+                    </div>
+                )}
+                {lookupMessage && (
+                    <p role="status" className="mt-6 text-sm text-primary">
+                        {lookupMessage}
+                    </p>
                 )}
                 {showManualEntryFallback && (
                     <div
@@ -304,15 +358,28 @@ export function AddPuzzlePage() {
                     </div>
 
                     <div className="grid gap-4 md:grid-cols-2">
-                        <label className="space-y-2 text-sm">
-                            <span className="font-medium text-foreground">Barcode</span>
-                            <input
-                                className="w-full rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
-                                value={form.barcode}
-                                onChange={(event) => handleChange('barcode', event.target.value)}
-                                placeholder="e.g. 123456789012"
-                            />
-                        </label>
+                        <div className="flex items-end gap-2">
+                            <label className="min-w-0 flex-1 space-y-2 text-sm">
+                                <span className="font-medium text-foreground">Barcode</span>
+                                <input
+                                    className="w-full rounded-3xl border border-border bg-background px-4 py-3 text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10"
+                                    value={form.barcode}
+                                    onChange={(event) =>
+                                        handleChange('barcode', event.target.value)
+                                    }
+                                    placeholder="e.g. 123456789012"
+                                />
+                            </label>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => void handleManualBarcodeLookup()}
+                                disabled={!form.barcode.trim() || lookupLoading}
+                            >
+                                <HugeiconsIcon icon={Search01Icon} size={16} />
+                                {lookupLoading ? 'Looking up…' : 'Look up'}
+                            </Button>
+                        </div>
 
                         <label className="space-y-2 text-sm">
                             <span className="font-medium text-foreground">Image URL</span>

@@ -87,6 +87,7 @@ Each ticket is scoped to a single PR / deployable unit.
 - [ ] PV-091 · Show "X pieces missing" warning badge on puzzle card and detail page
 - [ ] PV-092 · Show purchase price in user's preferred currency on puzzle detail
 - [x] PV-093 · Create landing page for marketing and update auth callbacks
+- [x] PV-096 · Allow manual barcode lookup from the add puzzle form
 
 ## SCAN — Barcode scanner
 
