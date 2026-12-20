@@ -113,29 +113,20 @@ export function BarcodeScanner({ onDetected, onLookupResult, onClose }: BarcodeS
         }
 
         Quagga.onDetected(handleDetected)
-        void Quagga.init(
-            {
-                inputStream: {
-                    type: 'LiveStream',
-                    target,
-                    constraints: { facingMode: 'environment' },
-                },
-                decoder: {
-                    readers: ['ean_reader', 'upc_reader'],
-                },
-                locate: true,
+        void Quagga.init({
+            inputStream: {
+                type: 'LiveStream',
+                target,
+                constraints: { facingMode: 'environment' },
             },
-            (initializationError) => {
+            decoder: {
+                readers: ['ean_reader', 'upc_reader'],
+            },
+            locate: true,
+        })
+            .then(() => {
                 if (!mounted) {
-                    if (!initializationError) {
-                        void Quagga.stop()
-                    }
-                    return
-                }
-
-                if (initializationError) {
-                    setError(getCameraErrorMessage(initializationError))
-                    setRequestingPermission(false)
+                    void Quagga.stop()
                     return
                 }
 
@@ -146,13 +137,13 @@ export function BarcodeScanner({ onDetected, onLookupResult, onClose }: BarcodeS
                     setError(getCameraErrorMessage(startError))
                     setRequestingPermission(false)
                 }
-            }
-        ).catch((initializationError: unknown) => {
-            if (mounted) {
-                setError(getCameraErrorMessage(initializationError))
-                setRequestingPermission(false)
-            }
-        })
+            })
+            .catch((initializationError: unknown) => {
+                if (mounted) {
+                    setError(getCameraErrorMessage(initializationError))
+                    setRequestingPermission(false)
+                }
+            })
 
         return () => {
             mounted = false
