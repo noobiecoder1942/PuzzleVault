@@ -13,3 +13,16 @@ export type BarcodeLookupPrefill = {
 export type AddPuzzleRouteState = {
     barcodeLookup?: BarcodeLookupPrefill
 }
+
+export function hasBarcodeLookupDetails(result: BarcodeLookupResult | null): boolean {
+    if (!result) {
+        return false
+    }
+
+    return Boolean(
+        result.title?.trim() ||
+        result.brand?.trim() ||
+        result.piece_count != null ||
+        result.image_url?.trim()
+    )
+}

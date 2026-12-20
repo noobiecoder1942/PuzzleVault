@@ -6,7 +6,7 @@ import { useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { apiRequest } from '@/lib/api'
-import type { AddPuzzleRouteState } from '@/lib/barcode'
+import { hasBarcodeLookupDetails, type AddPuzzleRouteState } from '@/lib/barcode'
 import { puzzlesQueryKey } from '@/lib/puzzles'
 
 const currencies = ['NOK', 'USD', 'EUR', 'INR']
@@ -47,6 +47,9 @@ const initialState: FormState = {
 export function AddPuzzlePage() {
     const location = useLocation()
     const barcodeLookup = (location.state as AddPuzzleRouteState | null)?.barcodeLookup
+    const showManualEntryFallback = Boolean(
+        barcodeLookup && !hasBarcodeLookupDetails(barcodeLookup.result)
+    )
     const [form, setForm] = useState<FormState>(() => ({
         ...initialState,
         ...(barcodeLookup
@@ -133,6 +136,15 @@ export function AddPuzzlePage() {
                 {error && (
                     <div className="mt-6 rounded-3xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
                         {error}
+                    </div>
+                )}
+                {showManualEntryFallback && (
+                    <div
+                        role="status"
+                        className="mt-6 rounded-3xl border border-secondary/30 bg-secondary/10 p-4 text-sm text-secondary-foreground"
+                    >
+                        No puzzle details were found. The barcode has been retained; enter the
+                        remaining details manually.
                     </div>
                 )}
                 <form className="mt-6 space-y-6" onSubmit={handleSubmit}>

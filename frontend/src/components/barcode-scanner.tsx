@@ -107,6 +107,7 @@ export function BarcodeScanner({ onDetected, onLookupResult, onClose }: BarcodeS
                                 ? lookupError.message
                                 : 'Barcode lookup failed. Please try again.'
                         )
+                        onLookupResultRef.current?.(code, null)
                     })
             }
         }
