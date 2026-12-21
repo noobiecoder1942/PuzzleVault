@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 
+const ACTIVE_SESSION_STORAGE_KEY = 'puzzlevault.active-session'
+
 export type ActiveSession = {
     puzzleId: string
     sessionId: string | null
@@ -13,8 +15,21 @@ type TimerStore = {
     startSession: (puzzleId: string, now?: number) => void
     pauseSession: (now?: number) => void
     resumeSession: (now?: number) => void
+    tick: (now?: number) => void
     setSessionId: (sessionId: string) => void
     clearSession: () => void
+}
+
+function persistActiveSession(session: ActiveSession | null) {
+    if (typeof window === 'undefined') {
+        return
+    }
+
+    if (session) {
+        window.localStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, JSON.stringify(session))
+    } else {
+        window.localStorage.removeItem(ACTIVE_SESSION_STORAGE_KEY)
+    }
 }
 
 export function getElapsedSeconds(session: ActiveSession, now = Date.now()): number {
@@ -25,45 +40,69 @@ export function getElapsedSeconds(session: ActiveSession, now = Date.now()): num
     return session.elapsedSeconds + currentRunSeconds
 }
 
-export const useTimerStore = create<TimerStore>((set) => ({
+export const useTimerStore = create<TimerStore>((set, get) => ({
     activeSession: null,
-    startSession: (puzzleId, now = Date.now()) =>
-        set({
-            activeSession: {
-                puzzleId,
-                sessionId: null,
-                startedAt: new Date(now).toISOString(),
-                elapsedSeconds: 0,
-                runningSince: now,
-            },
-        }),
-    pauseSession: (now = Date.now()) =>
-        set((state) => {
-            const session = state.activeSession
-            if (!session || session.runningSince === null) {
-                return state
-            }
+    startSession: (puzzleId, now = Date.now()) => {
+        const activeSession: ActiveSession = {
+            puzzleId,
+            sessionId: null,
+            startedAt: new Date(now).toISOString(),
+            elapsedSeconds: 0,
+            runningSince: now,
+        }
+        set({ activeSession })
+        persistActiveSession(activeSession)
+    },
+    pauseSession: (now = Date.now()) => {
+        const session = get().activeSession
+        if (!session || session.runningSince === null) {
+            return
+        }
 
-            return {
-                activeSession: {
-                    ...session,
-                    elapsedSeconds: getElapsedSeconds(session, now),
-                    runningSince: null,
-                },
-            }
-        }),
-    resumeSession: (now = Date.now()) =>
-        set((state) => {
-            const session = state.activeSession
-            if (!session || session.runningSince !== null) {
-                return state
-            }
+        const activeSession = {
+            ...session,
+            elapsedSeconds: getElapsedSeconds(session, now),
+            runningSince: null,
+        }
+        set({ activeSession })
+        persistActiveSession(activeSession)
+    },
+    resumeSession: (now = Date.now()) => {
+        const session = get().activeSession
+        if (!session || session.runningSince !== null) {
+            return
+        }
 
-            return { activeSession: { ...session, runningSince: now } }
-        }),
-    setSessionId: (sessionId) =>
-        set((state) =>
-            state.activeSession ? { activeSession: { ...state.activeSession, sessionId } } : state
-        ),
-    clearSession: () => set({ activeSession: null }),
+        const activeSession = { ...session, runningSince: now }
+        set({ activeSession })
+        persistActiveSession(activeSession)
+    },
+    tick: (now = Date.now()) => {
+        const session = get().activeSession
+        if (!session || session.runningSince === null) {
+            return
+        }
+
+        const activeSession = {
+            ...session,
+            elapsedSeconds: getElapsedSeconds(session, now),
+            runningSince: now,
+        }
+        set({ activeSession })
+        persistActiveSession(activeSession)
+    },
+    setSessionId: (sessionId) => {
+        const session = get().activeSession
+        if (!session) {
+            return
+        }
+
+        const activeSession = { ...session, sessionId }
+        set({ activeSession })
+        persistActiveSession(activeSession)
+    },
+    clearSession: () => {
+        set({ activeSession: null })
+        persistActiveSession(null)
+    },
 }))
