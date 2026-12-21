@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 
 import { Card } from '@/components/ui/card'
+import { PuzzleTimer } from '@/components/puzzle-timer'
 
 export function PuzzlePage() {
     const { id } = useParams()
@@ -32,6 +33,8 @@ export function PuzzlePage() {
                         ← Back to library
                     </Link>
                 </div>
+
+                {id && <PuzzleTimer puzzleId={id} />}
             </Card>
         </section>
     )
