@@ -1,3 +1,4 @@
+import itertools
 import logging
 import re
 from collections.abc import AsyncIterator
@@ -18,6 +19,9 @@ UPCITEMDB_LOOKUP_URL = "https://api.upcitemdb.com/prod/trial/lookup"
 BARCODE_SPIDER_PRODUCT_URL = "https://api.barcodespider.com/v2/products/{barcode}"
 OPEN_FOOD_FACTS_PRODUCT_URL = "https://world.openfoodfacts.org/api/v2/product/{barcode}.json"
 LOOKUP_TIMEOUT_SECONDS = 8.0
+# Proxies tried per UPCitemdb lookup. Caps worst-case latency when several proxies fail.
+UPCITEMDB_MAX_PROXY_ATTEMPTS = 3
+_upcitemdb_proxy_turn = itertools.count()
 
 
 class BarcodeLookupRequest(BaseModel):
@@ -42,6 +46,38 @@ class BarcodeLookupResult(BaseModel):
 async def get_http_client() -> AsyncIterator[httpx.AsyncClient]:
     async with httpx.AsyncClient(timeout=LOOKUP_TIMEOUT_SECONDS) as client:
         yield client
+
+
+def _proxied_client(proxy_url: str) -> httpx.AsyncClient:
+    return httpx.AsyncClient(proxy=proxy_url, timeout=LOOKUP_TIMEOUT_SECONDS)
+
+
+def _upcitemdb_proxy_order(proxy_urls: list[str]) -> list[str]:
+    # Each lookup starts at the next proxy in turn, so requests spread across all IPs.
+    start = next(_upcitemdb_proxy_turn) % len(proxy_urls)
+    rotated = proxy_urls[start:] + proxy_urls[:start]
+    return rotated[:UPCITEMDB_MAX_PROXY_ATTEMPTS]
+
+
+async def lookup_upcitemdb_routed(
+    client: httpx.AsyncClient, barcode: str, proxy_urls: list[str]
+) -> BarcodeLookupResult | None:
+    if not proxy_urls:
+        return await lookup_upcitemdb(client, barcode)
+
+    last_error: Exception | None = None
+    for proxy_url in _upcitemdb_proxy_order(proxy_urls):
+        proxy_host = httpx.URL(proxy_url).host
+        try:
+            async with _proxied_client(proxy_url) as proxied_client:
+                return await lookup_upcitemdb(proxied_client, barcode)
+        except (httpx.HTTPError, ValueError) as error:
+            logger.warning("upcitemdb lookup via proxy %s failed: %s", proxy_host, error)
+            last_error = error
+
+    # Every proxy failed: re-raise so the caller logs it and tries the next provider.
+    assert last_error is not None
+    raise last_error
 
 
 def _clean_text(value: Any) -> str | None:
@@ -222,7 +258,9 @@ async def lookup_barcode(
     for provider in dict.fromkeys(enabled_providers):
         try:
             if provider == "upcitemdb":
-                result = await lookup_upcitemdb(client, payload.barcode)
+                result = await lookup_upcitemdb_routed(
+                    client, payload.barcode, settings.upcitemdb_proxy_urls
+                )
             elif provider == "barcode_spider":
                 if not settings.barcode_spider_api_key:
                     continue
