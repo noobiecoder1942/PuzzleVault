@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
 
 from app.core.config import settings
@@ -191,14 +191,34 @@ def get_enabled_barcode_providers(
     return get_profile_settings(current_user.id)["barcode_providers"]
 
 
+RATE_LIMIT_HEADERS = (
+    "Retry-After",
+    "X-RateLimit-Limit",
+    "X-RateLimit-Remaining",
+    "X-RateLimit-Reset",
+)
+
+
+def _describe_provider_error(error: Exception) -> str:
+    if not isinstance(error, httpx.HTTPStatusError):
+        return str(error)
+
+    headers = {
+        name: error.response.headers[name]
+        for name in RATE_LIMIT_HEADERS
+        if name in error.response.headers
+    }
+    return f"{error} headers={headers}" if headers else str(error)
+
+
 @router.post("/lookup", response_model=BarcodeLookupResult | None)
 async def lookup_barcode(
     payload: BarcodeLookupRequest,
     enabled_providers: list[BarcodeProvider] = Depends(get_enabled_barcode_providers),
     client: httpx.AsyncClient = Depends(get_http_client),
 ) -> BarcodeLookupResult | None:
-    provider_errors: list[Exception] = []
-
+    # A failing provider is logged and skipped. If nothing matches, the caller gets
+    # null so the manual form opens with the barcode filled in, as DECISIONS.md describes.
     for provider in dict.fromkeys(enabled_providers):
         try:
             if provider == "upcitemdb":
@@ -214,16 +234,13 @@ async def lookup_barcode(
             else:
                 result = await lookup_open_food_facts(client, payload.barcode)
         except (httpx.HTTPError, ValueError) as error:
-            logger.warning("%s barcode lookup failed: %s", provider, error)
-            provider_errors.append(error)
+            logger.warning(
+                "%s barcode lookup failed: %s",
+                provider,
+                _describe_provider_error(error),
+            )
         else:
             if result:
                 return result
-
-    if provider_errors:
-        raise HTTPException(
-            status_code=502,
-            detail="Barcode lookup providers are temporarily unavailable",
-        )
 
     return None
