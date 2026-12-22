@@ -271,3 +271,138 @@ def test_barcode_lookup_requires_authentication() -> None:
     response = TestClient(app).post("/barcode/lookup", json={"barcode": "012345678905"})
 
     assert response.status_code == 401
+
+
+PROXY_URLS = [
+    "http://user:pass@192.0.2.1:8080",
+    "http://user:pass@192.0.2.2:8080",
+    "http://user:pass@192.0.2.3:8080",
+]
+
+
+@pytest.fixture
+def proxy_routing(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Configure three proxies and record which proxy each UPCitemdb attempt used."""
+    from itertools import count
+
+    from app.routers import barcode
+
+    monkeypatch.setattr(settings, "upcitemdb_proxy_urls", PROXY_URLS)
+    monkeypatch.setattr(barcode, "_upcitemdb_proxy_turn", count())
+    return PROXY_URLS
+
+
+def route_through_proxies(
+    monkeypatch: pytest.MonkeyPatch,
+    handler_for_proxy: Callable[[str, httpx.Request], httpx.Response],
+) -> list[str]:
+    """Replace the proxied client factory with a mock transport that records the proxy used."""
+    from app.routers import barcode
+
+    used_proxies: list[str] = []
+
+    def make_client(proxy_url: str) -> httpx.AsyncClient:
+        used_proxies.append(proxy_url)
+        return httpx.AsyncClient(
+            transport=httpx.MockTransport(lambda req: handler_for_proxy(proxy_url, req))
+        )
+
+    monkeypatch.setattr(barcode, "_proxied_client", make_client)
+    return used_proxies
+
+
+def test_upcitemdb_lookups_rotate_through_proxies(
+    api_client: TestClient,
+    proxy_routing: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def handler(proxy_url: str, request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"items": [{"title": "Puzzle 500 pieces"}]})
+
+    used = route_through_proxies(monkeypatch, handler)
+    app.dependency_overrides[get_enabled_barcode_providers] = lambda: ["upcitemdb"]
+
+    for _ in range(4):
+        response = api_client.post("/barcode/lookup", json={"barcode": "012345678905"})
+        assert response.status_code == 200
+
+    assert used == [
+        PROXY_URLS[0],
+        PROXY_URLS[1],
+        PROXY_URLS[2],
+        PROXY_URLS[0],
+    ]
+
+
+def test_failing_proxy_moves_on_to_next_proxy(
+    api_client: TestClient,
+    proxy_routing: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def handler(proxy_url: str, request: httpx.Request) -> httpx.Response:
+        if proxy_url == PROXY_URLS[0]:
+            return httpx.Response(429)
+        return httpx.Response(200, json={"items": [{"title": "Puzzle 500 pieces"}]})
+
+    used = route_through_proxies(monkeypatch, handler)
+    app.dependency_overrides[get_enabled_barcode_providers] = lambda: ["upcitemdb"]
+
+    response = api_client.post("/barcode/lookup", json={"barcode": "012345678905"})
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "Puzzle 500 pieces"
+    assert used == [PROXY_URLS[0], PROXY_URLS[1]]
+
+
+def test_all_proxies_failing_falls_through_to_next_provider(
+    api_client: TestClient,
+    proxy_routing: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    attempted_hosts: list[str] = []
+
+    def proxy_handler(proxy_url: str, request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429)
+
+    route_through_proxies(monkeypatch, proxy_handler)
+
+    def direct_handler(request: httpx.Request) -> httpx.Response:
+        attempted_hosts.append(request.url.host)
+        return httpx.Response(200, json={"status": 1, "product": {"product_name": "Fallback"}})
+
+    app.dependency_overrides[get_http_client] = mock_provider_client(direct_handler)
+    with caplog.at_level("WARNING", logger="app.routers.barcode"):
+        response = api_client.post("/barcode/lookup", json={"barcode": "5900511100012"})
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "Fallback"
+    assert attempted_hosts == ["world.openfoodfacts.org"]
+    assert caplog.text.count("upcitemdb lookup via proxy") == 3
+
+
+def test_upcitemdb_without_proxies_uses_direct_client(
+    api_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.routers import barcode
+
+    monkeypatch.setattr(settings, "upcitemdb_proxy_urls", [])
+
+    def fail_if_proxied(proxy_url: str) -> httpx.AsyncClient:
+        raise AssertionError("proxied client must not be used when no proxies are configured")
+
+    monkeypatch.setattr(barcode, "_proxied_client", fail_if_proxied)
+    attempted_hosts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        attempted_hosts.append(request.url.host)
+        return httpx.Response(200, json={"items": [{"title": "Direct puzzle"}]})
+
+    app.dependency_overrides[get_enabled_barcode_providers] = lambda: ["upcitemdb"]
+    app.dependency_overrides[get_http_client] = mock_provider_client(handler)
+    response = api_client.post("/barcode/lookup", json={"barcode": "012345678905"})
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "Direct puzzle"
+    assert attempted_hosts == ["api.upcitemdb.com"]
