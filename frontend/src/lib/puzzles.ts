@@ -24,3 +24,24 @@ export const puzzlesQueryKey = ['puzzles'] as const
 export function fetchPuzzles(): Promise<Puzzle[]> {
     return apiRequest<Puzzle[]>('/puzzles')
 }
+
+export type PuzzleTag = {
+    id: string
+    name: string
+    color: string
+}
+
+export type PuzzleDetail = Puzzle & { tags: PuzzleTag[] }
+
+export const puzzleQueryKey = (id: string) => ['puzzles', id] as const
+
+export function fetchPuzzle(id: string): Promise<PuzzleDetail> {
+    return apiRequest<PuzzleDetail>(`/puzzles/${encodeURIComponent(id)}`)
+}
+
+export function formatDuration(seconds: number) {
+    if (seconds < 60) return `${seconds}s`
+    const hours = Math.floor(seconds / 3600)
+    const minutes = Math.floor((seconds % 3600) / 60)
+    return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`
+}

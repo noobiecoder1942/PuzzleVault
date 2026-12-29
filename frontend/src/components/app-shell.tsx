@@ -6,7 +6,7 @@ import {
     Tag01Icon,
     UserIcon,
 } from '@hugeicons/core-free-icons'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 
 import { cn } from '@/lib/utils'
 
@@ -18,6 +18,11 @@ const navItems = [
 ]
 
 export function AppShell() {
+    const { pathname } = useLocation()
+    // Keep Library highlighted while viewing a puzzle.
+    const isItemActive = (to: string, active: boolean) =>
+        active || (to === '/app' && pathname.startsWith('/app/puzzles/'))
+
     return (
         <div className="min-h-screen bg-background text-foreground md:flex">
             <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-8 border-r border-border px-4 py-7 md:flex">
@@ -34,14 +39,15 @@ export function AppShell() {
                             key={item.to}
                             to={item.to}
                             end={item.end}
-                            className={({ isActive }) =>
-                                cn(
+                            className={({ isActive: active }) => {
+                                const isActive = isItemActive(item.to, active)
+                                return cn(
                                     'flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-[15px] font-medium transition-colors',
                                     isActive
                                         ? 'bg-card text-foreground ring-1 ring-border'
                                         : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
                                 )
-                            }
+                            }}
                         >
                             <HugeiconsIcon icon={item.icon} size={20} />
                             {item.label}
@@ -64,12 +70,13 @@ export function AppShell() {
                             key={item.to}
                             to={item.to}
                             end={item.end}
-                            className={({ isActive }) =>
-                                cn(
+                            className={({ isActive: active }) => {
+                                const isActive = isItemActive(item.to, active)
+                                return cn(
                                     'flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
                                     isActive ? 'text-primary' : 'text-muted-foreground'
                                 )
-                            }
+                            }}
                         >
                             <HugeiconsIcon icon={item.icon} size={22} />
                             {item.label}

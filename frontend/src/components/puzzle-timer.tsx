@@ -57,7 +57,10 @@ export function PuzzleTimer({ puzzleId }: PuzzleTimerProps) {
     }
 
     return (
-        <section aria-label="Puzzle timer" className="mt-6 space-y-4 border-t border-border pt-6">
+        <section
+            aria-label="Puzzle timer"
+            className="space-y-4 rounded-3xl border border-border bg-card p-5"
+        >
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h2 className="text-lg font-semibold">Solve timer</h2>
@@ -92,7 +95,10 @@ export function PuzzleTimer({ puzzleId }: PuzzleTimerProps) {
                 ) : (
                     <p role="status" className="max-w-sm text-sm text-muted-foreground">
                         A timer is active on another puzzle.{' '}
-                        <Link to={`/puzzles/${activeSession.puzzleId}`} className="text-primary">
+                        <Link
+                            to={`/app/puzzles/${activeSession.puzzleId}`}
+                            className="text-primary"
+                        >
                             Open that puzzle to control it.
                         </Link>
                     </p>
