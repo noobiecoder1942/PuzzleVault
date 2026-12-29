@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { AppShell } from './components/app-shell'
 import {
     LandingPage,
@@ -12,6 +12,11 @@ import {
 } from './pages'
 import { PuzzlePage } from './pages'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
+
+function LegacyPuzzleRedirect() {
+    const { id } = useParams()
+    return <Navigate to={`/app/puzzles/${id ?? ''}`} replace />
+}
 
 export default function App() {
     return (
@@ -33,8 +38,9 @@ export default function App() {
                     <Route path="profile" element={<ProfilePage />} />
                     <Route path="wishlist" element={<WishlistPage />} />
                     <Route path="tags" element={<TagsPage />} />
+                    <Route path="puzzles/:id" element={<PuzzlePage />} />
                 </Route>
-                <Route path="/puzzles/:id" element={<PuzzlePage />} />
+                <Route path="/puzzles/:id" element={<LegacyPuzzleRedirect />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
         </BrowserRouter>
