@@ -1,10 +1,14 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { PauseIcon, PlayIcon, StopIcon } from '@hugeicons/core-free-icons'
 import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
-import { useTimerStore } from '@/lib/timer-store'
+import { puzzleQueryKey, puzzlesQueryKey } from '@/lib/puzzles'
+import { sessionsQueryKey } from '@/lib/sessions'
+import { startTimer, stopTimer } from '@/lib/timer-actions'
+import { getElapsedSeconds, useTimerStore } from '@/lib/timer-store'
 
 type PuzzleTimerProps = {
     puzzleId: string
@@ -18,15 +22,16 @@ function formatTime(totalSeconds: number): string {
 }
 
 export function PuzzleTimer({ puzzleId }: PuzzleTimerProps) {
+    const queryClient = useQueryClient()
     const activeSession = useTimerStore((state) => state.activeSession)
-    const startSession = useTimerStore((state) => state.startSession)
     const pauseSession = useTimerStore((state) => state.pauseSession)
     const resumeSession = useTimerStore((state) => state.resumeSession)
     const tick = useTimerStore((state) => state.tick)
-    const clearSession = useTimerStore((state) => state.clearSession)
+    const [isSaving, setIsSaving] = useState(false)
+    const [saveError, setSaveError] = useState<string | null>(null)
     const isRunning = activeSession !== null && activeSession.runningSince !== null
     const isCurrentPuzzle = activeSession?.puzzleId === puzzleId
-    const elapsedSeconds = isCurrentPuzzle && activeSession ? activeSession.elapsedSeconds : 0
+    const elapsedSeconds = isCurrentPuzzle && activeSession ? getElapsedSeconds(activeSession) : 0
 
     useEffect(() => {
         if (!isRunning) {
@@ -41,19 +46,29 @@ export function PuzzleTimer({ puzzleId }: PuzzleTimerProps) {
     }, [isRunning, tick])
 
     const handleStart = () => {
-        startSession(puzzleId)
+        setSaveError(null)
+        startTimer(puzzleId)
     }
 
-    const handlePause = () => {
-        pauseSession()
-    }
-
-    const handleResume = () => {
-        resumeSession()
-    }
-
-    const handleStop = () => {
-        clearSession()
+    const handleStop = async () => {
+        setIsSaving(true)
+        setSaveError(null)
+        try {
+            await stopTimer()
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: puzzleQueryKey(puzzleId) }),
+                queryClient.invalidateQueries({ queryKey: puzzlesQueryKey }),
+                queryClient.invalidateQueries({ queryKey: sessionsQueryKey(puzzleId) }),
+            ])
+        } catch (error) {
+            setSaveError(
+                error instanceof Error
+                    ? error.message
+                    : 'Could not save this session. Your time is kept, try again.'
+            )
+        } finally {
+            setIsSaving(false)
+        }
     }
 
     return (
@@ -70,26 +85,43 @@ export function PuzzleTimer({ puzzleId }: PuzzleTimerProps) {
                 </div>
 
                 {!activeSession ? (
-                    <Button type="button" onClick={handleStart}>
+                    <Button type="button" className="h-11 rounded-full px-5" onClick={handleStart}>
                         <HugeiconsIcon icon={PlayIcon} size={16} />
                         Start
                     </Button>
                 ) : isCurrentPuzzle ? (
                     <div className="flex items-center gap-2">
                         {isRunning ? (
-                            <Button type="button" variant="outline" onClick={handlePause}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="h-11 rounded-full px-5"
+                                onClick={() => pauseSession()}
+                                disabled={isSaving}
+                            >
                                 <HugeiconsIcon icon={PauseIcon} size={16} />
                                 Pause
                             </Button>
                         ) : (
-                            <Button type="button" onClick={handleResume}>
+                            <Button
+                                type="button"
+                                className="h-11 rounded-full px-5"
+                                onClick={() => resumeSession()}
+                                disabled={isSaving}
+                            >
                                 <HugeiconsIcon icon={PlayIcon} size={16} />
                                 Resume
                             </Button>
                         )}
-                        <Button type="button" variant="destructive" onClick={handleStop}>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            className="h-11 rounded-full px-5"
+                            onClick={() => void handleStop()}
+                            disabled={isSaving}
+                        >
                             <HugeiconsIcon icon={StopIcon} size={16} />
-                            Stop
+                            {isSaving ? 'Saving…' : 'Stop'}
                         </Button>
                     </div>
                 ) : (
@@ -104,6 +136,12 @@ export function PuzzleTimer({ puzzleId }: PuzzleTimerProps) {
                     </p>
                 )}
             </div>
+
+            {saveError && (
+                <p role="alert" className="text-sm text-destructive">
+                    {saveError} Your time is kept. Press Stop to try again.
+                </p>
+            )}
         </section>
     )
 }

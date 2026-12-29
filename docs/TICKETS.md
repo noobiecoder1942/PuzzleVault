@@ -59,9 +59,9 @@ Each ticket is scoped to a single PR / deployable unit.
 - [ ] PV-040 · `POST /wishlist` — add item to wishlist
 - [ ] PV-041 · `POST /wishlist/:id/promote` — move wishlist item to puzzles
 - [ ] PV-042 · `DELETE /wishlist/:id` — remove wishlist item
-- [ ] PV-043 · `POST /sessions` — start a new timer session
-- [ ] PV-044 · `PATCH /sessions/:id` — stop session and write duration
-- [ ] PV-045 · `GET /sessions/:puzzleId` — list sessions for a puzzle
+- [x] PV-043 · `POST /sessions` — start a new timer session
+- [x] PV-044 · `PATCH /sessions/:id` — stop session and write duration
+- [x] PV-045 · `GET /sessions/:puzzleId` — list sessions for a puzzle
 - [x] PV-046 · `POST /barcode/lookup` — proxy barcode to UPCitemdb + fallback
 - [ ] PV-047 · `POST /randomizer` — weighted random puzzle suggestion endpoint
 - [ ] PV-048 · `POST /images/upload-url` — return signed Supabase Storage URL
@@ -101,13 +101,13 @@ Each ticket is scoped to a single PR / deployable unit.
 
 ## TIMER — Puzzle timer
 
-- [ ] PV-069 · Create Zustand store for active session state
-- [ ] PV-070 · Persist active session to localStorage on every tick
-- [ ] PV-071 · Build timer UI — start, pause, stop controls
-- [ ] PV-072 · Call `POST /sessions` on start, `PATCH /sessions` on stop
-- [ ] PV-073 · Display total time spent on puzzle detail page
-- [ ] PV-074 · Show session history list on puzzle detail page
-- [ ] PV-075 · Restore in-progress timer on app reload from localStorage
+- [x] PV-069 · Create Zustand store for active session state
+- [x] PV-070 · Persist active session to localStorage on every tick
+- [x] PV-071 · Build timer UI — start, pause, stop controls
+- [x] PV-072 · Call `POST /sessions` on start, `PATCH /sessions` on stop
+- [x] PV-073 · Display total time spent on puzzle detail page
+- [x] PV-074 · Show session history list on puzzle detail page
+- [x] PV-075 · Restore in-progress timer on app reload from localStorage
 
 ## RAND — Randomizer
 
