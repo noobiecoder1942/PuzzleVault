@@ -6,12 +6,14 @@ from app.core.dependencies import get_current_user
 from app.routers.barcode import router as barcode_router
 from app.routers.profile import router as profile_router
 from app.routers.puzzles import router as puzzles_router
+from app.routers.sessions import router as sessions_router
 
 app = FastAPI(title="PuzzleVault API")
 
 app.include_router(puzzles_router)
 app.include_router(barcode_router)
 app.include_router(profile_router)
+app.include_router(sessions_router)
 
 app.add_middleware(
     CORSMiddleware,

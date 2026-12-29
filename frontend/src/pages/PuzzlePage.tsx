@@ -4,6 +4,7 @@ import { ArrowLeft01Icon } from '@hugeicons/core-free-icons'
 import { Link, useParams } from 'react-router-dom'
 
 import { PuzzleTimer } from '@/components/puzzle-timer'
+import { SessionHistory } from '@/components/session-history'
 import { PuzzleCover, StatusChip } from '@/components/puzzle-ui'
 import { Button } from '@/components/ui/button'
 import { fetchPuzzle, formatDuration, puzzleQueryKey, type PuzzleDetail } from '@/lib/puzzles'
@@ -97,29 +98,34 @@ function PuzzleDetails({ puzzle }: { puzzle: PuzzleDetail }) {
                 </div>
             </div>
 
-            <section
-                aria-labelledby="puzzle-info"
-                className="rounded-3xl border border-border bg-card p-5 md:p-6"
-            >
-                <h2 id="puzzle-info" className="mb-4 text-lg font-semibold">
-                    Details
-                </h2>
-                <dl className="divide-y divide-border">
-                    <DetailRow label="Purchase price">
-                        {formatPrice(puzzle.purchase_price, puzzle.purchase_currency)}
-                    </DetailRow>
-                    <DetailRow label="Barcode">{puzzle.barcode ?? '—'}</DetailRow>
-                    <DetailRow label="Added">{formatDate(puzzle.created_at)}</DetailRow>
-                    {puzzle.completed_at && (
-                        <DetailRow label="Completed">{formatDate(puzzle.completed_at)}</DetailRow>
-                    )}
-                    {puzzle.missing_pieces_notes && (
-                        <DetailRow label="Missing piece notes">
-                            {puzzle.missing_pieces_notes}
+            <div className="grid gap-6 lg:grid-cols-2">
+                <section
+                    aria-labelledby="puzzle-info"
+                    className="rounded-3xl border border-border bg-card p-5 md:p-6"
+                >
+                    <h2 id="puzzle-info" className="mb-4 text-lg font-semibold">
+                        Details
+                    </h2>
+                    <dl className="divide-y divide-border">
+                        <DetailRow label="Purchase price">
+                            {formatPrice(puzzle.purchase_price, puzzle.purchase_currency)}
                         </DetailRow>
-                    )}
-                </dl>
-            </section>
+                        <DetailRow label="Barcode">{puzzle.barcode ?? '—'}</DetailRow>
+                        <DetailRow label="Added">{formatDate(puzzle.created_at)}</DetailRow>
+                        {puzzle.completed_at && (
+                            <DetailRow label="Completed">
+                                {formatDate(puzzle.completed_at)}
+                            </DetailRow>
+                        )}
+                        {puzzle.missing_pieces_notes && (
+                            <DetailRow label="Missing piece notes">
+                                {puzzle.missing_pieces_notes}
+                            </DetailRow>
+                        )}
+                    </dl>
+                </section>
+                <SessionHistory puzzleId={puzzle.id} />
+            </div>
         </div>
     )
 }

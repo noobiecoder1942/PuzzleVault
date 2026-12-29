@@ -20,6 +20,42 @@ type TimerStore = {
     clearSession: () => void
 }
 
+function isActiveSession(value: unknown): value is ActiveSession {
+    if (typeof value !== 'object' || value === null) {
+        return false
+    }
+
+    const session = value as Record<string, unknown>
+    return (
+        typeof session.puzzleId === 'string' &&
+        (session.sessionId === null || typeof session.sessionId === 'string') &&
+        typeof session.startedAt === 'string' &&
+        typeof session.elapsedSeconds === 'number' &&
+        Number.isFinite(session.elapsedSeconds) &&
+        (session.runningSince === null || typeof session.runningSince === 'number')
+    )
+}
+
+// Restores a timer that was running (or paused) when the app was closed or reloaded.
+// A running timer keeps counting from `runningSince`, so time spent away is included.
+export function loadActiveSession(): ActiveSession | null {
+    if (typeof window === 'undefined') {
+        return null
+    }
+
+    try {
+        const raw = window.localStorage.getItem(ACTIVE_SESSION_STORAGE_KEY)
+        if (!raw) {
+            return null
+        }
+
+        const parsed: unknown = JSON.parse(raw)
+        return isActiveSession(parsed) ? parsed : null
+    } catch {
+        return null
+    }
+}
+
 function persistActiveSession(session: ActiveSession | null) {
     if (typeof window === 'undefined') {
         return
@@ -41,7 +77,7 @@ export function getElapsedSeconds(session: ActiveSession, now = Date.now()): num
 }
 
 export const useTimerStore = create<TimerStore>((set, get) => ({
-    activeSession: null,
+    activeSession: loadActiveSession(),
     startSession: (puzzleId, now = Date.now()) => {
         const activeSession: ActiveSession = {
             puzzleId,
